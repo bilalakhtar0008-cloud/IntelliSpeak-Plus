@@ -10,5 +10,101 @@
         "time": "06:00 PM",
         "action": "CLEARED",
         "detail": "Prompt Cleared: \"hey\""
+    },
+    {
+        "timestamp": "2026-12-15 19:27:50",
+        "time": "07:27 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send mail to bilal akhtar at\""
+    },
+    {
+        "timestamp": "2026-12-15 19:28:09",
+        "time": "07:28 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"kiska\""
+    },
+    {
+        "timestamp": "2026-12-15 19:31:01",
+        "time": "07:31 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"today's date and current time?\""
+    },
+    {
+        "timestamp": "2026-12-15 19:33:38",
+        "time": "07:33 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to rahul@example.com with subject Demo and say kal 11 baje milte h\""
+    },
+    {
+        "timestamp": "2026-12-15 19:33:47",
+        "time": "07:33 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-15 19:35:35",
+        "time": "07:35 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for myadhaar\""
+    },
+    {
+        "timestamp": "2026-12-15 19:35:59",
+        "time": "07:35 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for adhaar.pdf\""
+    },
+    {
+        "timestamp": "2026-12-15 19:36:08",
+        "time": "07:36 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for adhaar\""
+    },
+    {
+        "timestamp": "2026-12-15 19:36:33",
+        "time": "07:36 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for python\""
+    },
+    {
+        "timestamp": "2026-12-15 19:37:03",
+        "time": "07:37 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"ohk open 1st one in a seperate window\""
+    },
+    {
+        "timestamp": "2026-12-15 19:37:38",
+        "time": "07:37 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Inspect website [https://github.com](https://github.com)\""
+    },
+    {
+        "timestamp": "2026-12-15 19:38:45",
+        "time": "07:38 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send a WhatsApp web message to mummy 2 saying hello\""
+    },
+    {
+        "timestamp": "2026-12-15 19:38:51",
+        "time": "07:38 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-15 23:09:36",
+        "time": "11:09 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send a mail to saraakhtar0008@gmail.com\""
+    },
+    {
+        "timestamp": "2026-12-15 23:10:11",
+        "time": "11:10 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes, tell her \"phone rkh chup chaap se\"\""
+    },
+    {
+        "timestamp": "2026-12-15 23:12:11",
+        "time": "11:12 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"mail nh gya check kr waps se\""
     }
 ]

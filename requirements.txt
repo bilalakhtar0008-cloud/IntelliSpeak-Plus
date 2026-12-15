@@ -16,3 +16,4 @@ pygetwindow
 pyperclip
 pywhatkit
 AppOpener
+requests

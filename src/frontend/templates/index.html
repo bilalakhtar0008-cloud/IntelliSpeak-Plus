@@ -133,6 +133,14 @@
                 </div>
             </div>
 
+            <div class="settings-group">
+                <label class="classic-label">n8n Webhook URL (Optional)</label>
+                <div class="flex-row">
+                    <input type="url" id="n8n-webhook-input" class="classic-input" placeholder="https://your-n8n-host/webhook/...">
+                    <button class="action-btn classic-btn" onclick="updateWebhookUrl()">Save</button>
+                </div>
+            </div>
+
             <div class="settings-group permissions">
                 <label class="classic-label">Active Subsystems</label>
                 <div class="perm-row"><span class="indicator active"></span> Acoustic Wake-Word Engine</div>

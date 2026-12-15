@@ -150,48 +150,67 @@ def get_account_info():
     user_email = os.getenv("GMAIL_USER", "user@intellispeak.ai")
     login_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     device_name = socket.gethostname()
+    webhook_url = os.getenv("N8N_WEBHOOK_URL", "")
     
     return jsonify({
         "email": user_email,
-        "last_login": f"{login_time} on {device_name}"
+        "last_login": f"{login_time} on {device_name}",
+        "n8n_webhook_url": webhook_url
     })
+
+
+def _update_env_var(env_key: str, new_value: str):
+    """Updates or adds an environment variable in ENV_FILE and reloads .env."""
+    if os.path.exists(ENV_FILE):
+        with open(ENV_FILE, 'r', encoding='utf-8') as f:
+            lines = f.readlines()
+    else:
+        lines = []
+
+    prefix = f"{env_key}="
+    key_found = False
+    new_lines = []
+    for line in lines:
+        if line.startswith(prefix):
+            new_lines.append(f"{prefix}{new_value}\n")
+            key_found = True
+        else:
+            new_lines.append(line)
+
+    if not key_found:
+        new_lines.append(f"{prefix}{new_value}\n")
+
+    with open(ENV_FILE, 'w', encoding='utf-8') as f:
+        f.writelines(new_lines)
+
+    load_dotenv(ENV_FILE, override=True)
 
 
 # --- ROUTE 5: SETTINGS - UPDATE API KEY ---
 @app.route('/update_api_key', methods=['POST'])
 def update_api_key():
-    new_key = request.json.get('api_key', '').strip()
+    new_key = (request.json or {}).get('api_key', '').strip()
     
     if not new_key:
         return jsonify({"status": "error", "message": "Key cannot be empty"})
 
-    if os.path.exists(ENV_FILE):
-        with open(ENV_FILE, 'r') as f:
-            lines = f.readlines()
-    else:
-        lines = []
-
-    key_found = False
-    new_lines = []
-    for line in lines:
-        if line.startswith("GEMINI_API_KEY="):
-            new_lines.append(f"GEMINI_API_KEY={new_key}\n")
-            key_found = True
-        else:
-            new_lines.append(line)
-    
-    if not key_found:
-        new_lines.append(f"GEMINI_API_KEY={new_key}\n")
-
-    with open(ENV_FILE, 'w') as f:
-        f.writelines(new_lines)
-    
-    # Reload .env and re-initialize Gemini Brain immediately
-    load_dotenv(override=True)
+    _update_env_var("GEMINI_API_KEY", new_key)
     if core_engine.initialize_ai():
         return jsonify({"status": "success", "message": "API Key updated & AI Brain reloaded!"})
     else:
         return jsonify({"status": "error", "message": "Key saved, but AI failed to initialize. Check key validity."})
+
+
+@app.route('/update_webhook_url', methods=['POST'])
+def update_webhook_url():
+    webhook_url = (request.json or {}).get('webhook_url', '').strip()
+    if webhook_url and not webhook_url.startswith(('http://', 'https://')):
+        return jsonify({"status": "error", "message": "Webhook URL must start with http:// or https://"})
+
+    _update_env_var("N8N_WEBHOOK_URL", webhook_url)
+    os.environ["N8N_WEBHOOK_URL"] = webhook_url
+    msg = "n8n Webhook URL saved!" if webhook_url else "n8n Webhook URL cleared."
+    return jsonify({"status": "success", "message": msg, "webhook_url": webhook_url})
 
 
 @app.route('/get_live_chat', methods=['GET'])

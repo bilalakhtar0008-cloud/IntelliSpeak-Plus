@@ -1,7 +1,6 @@
 import os
 import shutil
 import datetime
-import smtplib
 import time
 import webbrowser
 import psutil
@@ -11,8 +10,11 @@ import pyperclip
 import sys
 import json
 import csv
+import re
 import threading
-from email.message import EmailMessage
+import urllib.request
+import urllib.error
+from html.parser import HTMLParser
 import PIL.ImageGrab  # For Screen Vision
 
 # --- CONFIG & HELPERS ---
@@ -24,7 +26,9 @@ else:
 CONFIG_FILE = os.path.join(BASE_DIR, "config", "config.json")
 CONTACTS_FILE = os.path.join(BASE_DIR, "config", "contacts.json")
 FIREWALL_LOG_FILE = os.path.join(BASE_DIR, "config", "firewall_logs.json")
+MEMORY_FILE = os.path.join(BASE_DIR, "config", "memory.json")
 _firewall_lock = threading.Lock()
+_memory_lock = threading.Lock()
 
 def load_config():
     if os.path.exists(CONFIG_FILE):
@@ -99,6 +103,77 @@ def export_firewall_logs_csv(output_dir: str = None):
                 entry.get("detail", ""),
             ])
     return export_path, len(logs)
+
+
+def load_memory():
+    """Loads saved long-term memory facts from config/memory.json."""
+    with _memory_lock:
+        if not os.path.exists(MEMORY_FILE):
+            return []
+        try:
+            with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, list):
+                return [str(item).strip() for item in data if str(item).strip()]
+            return []
+        except Exception:
+            return []
+
+
+def remember_fact(fact: str):
+    """Saves a lasting user preference or fact into long-term memory (config/memory.json)."""
+    clean_fact = (fact or "").strip()
+    if not clean_fact:
+        return "Cannot remember an empty fact."
+
+    with _memory_lock:
+        os.makedirs(os.path.dirname(MEMORY_FILE), exist_ok=True)
+        facts = []
+        if os.path.exists(MEMORY_FILE):
+            try:
+                with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, list):
+                        facts = [str(item).strip() for item in data if str(item).strip()]
+            except Exception:
+                facts = []
+
+        if any(existing.lower() == clean_fact.lower() for existing in facts):
+            return f"Already remembered: {clean_fact}"
+
+        facts.append(clean_fact)
+        with open(MEMORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(facts, f, indent=4)
+
+    return f"Remembered: {clean_fact}"
+
+
+def forget_fact(keyword: str):
+    """Removes any saved long-term memory facts matching the given keyword."""
+    clean_kw = (keyword or "").strip().lower()
+    if not clean_kw:
+        return "Please provide a keyword to forget."
+
+    with _memory_lock:
+        if not os.path.exists(MEMORY_FILE):
+            return "No saved memories found."
+        try:
+            with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            facts = [str(item).strip() for item in data if str(item).strip()] if isinstance(data, list) else []
+        except Exception:
+            facts = []
+
+        kept = [item for item in facts if clean_kw not in item.lower()]
+        removed_count = len(facts) - len(kept)
+        if removed_count == 0:
+            return f"No saved facts matched '{keyword}'."
+
+        os.makedirs(os.path.dirname(MEMORY_FILE), exist_ok=True)
+        with open(MEMORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(kept, f, indent=4)
+
+    return f"Forgot {removed_count} memory item(s) matching '{keyword}'."
 
 # --- YOUR TOOLS START HERE ---
 
@@ -176,83 +251,60 @@ def get_time_date():
     now = datetime.datetime.now()
     return now.strftime("It is %A, %B %d, %Y. The time is %I:%M %p.")
 
-def send_email_tool(recipient_name: str, subject: str, message_body: str):
-    """Sends an email via Gmail SMTP using .env or config/config.json credentials."""
-    config = load_config()
-    contacts = load_contacts()
-
-    GMAIL_USER = os.getenv("GMAIL_USER") or config.get("GMAIL_USER")
-    GMAIL_PASS = os.getenv("GMAIL_PASS") or config.get("GMAIL_PASS")
-
-    if not GMAIL_USER or not GMAIL_PASS:
-        return "Email not configured. Set GMAIL_USER and GMAIL_PASS in .env or config/config.json."
-
-    clean_name = recipient_name.strip()
-    if "@" in clean_name:
-        actual_email = clean_name
-    else:
-        normalized_contacts = {k.lower().strip(): v for k, v in contacts.items()}
-        actual_email = normalized_contacts.get(clean_name.lower())
-
-    if not actual_email:
-        return f"Contact '{clean_name}' not found in contacts.json."
-
-    try:
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = GMAIL_USER
-        msg["To"] = actual_email
-        msg.set_content(message_body)
-
-        with smtplib.SMTP("smtp.gmail.com", 587) as server:
-            server.starttls()
-            server.login(GMAIL_USER, GMAIL_PASS)
-            server.send_message(msg)
-        return f"Email sent to {actual_email}"
-    except Exception as e:
-        return f"Failed to send email: {e}"
-
 def universal_message_sender(app_name: str, contact_name: str, message: str):
     """
-    Opens ANY app, searches for a contact, and sends a message.
-    Assumes the app supports 'Ctrl+F' or 'Ctrl+N' to search contacts.
+    Automates personal WhatsApp or Instagram Web/Desktop messaging.
+    Other platforms (Telegram, Slack, Discord, Email) must use trigger_n8n_workflow.
     """
+    app_lower = (app_name or "").lower().strip()
+    is_whatsapp = "whatsapp" in app_lower
+    is_instagram = "instagram" in app_lower
+    if not (is_whatsapp or is_instagram):
+        return (
+            f"universal_message_sender only supports personal WhatsApp and Instagram messaging, "
+            f"not '{app_name}'. Use trigger_n8n_workflow instead."
+        )
+
     print(f"Attempting to send message via {app_name}...")
-    
-    # 1. Open the App dynamically
-    try:
-        # This finds 'whatsapp', 'telegram', 'discord' automatically
-        app_open, _ = _get_app_opener()
-        app_open(app_name, match_closest=True, output=False)
-    except:
-        return f"I couldn't find an app named {app_name} installed on this PC."
+
+    # 1. Open WhatsApp desktop app or Instagram (desktop app / web fallback)
+    opened_via_browser = False
+    if is_instagram and "web" in app_lower:
+        webbrowser.open("https://www.instagram.com/direct/inbox/")
+        opened_via_browser = True
+    else:
+        try:
+            app_open, _ = _get_app_opener()
+            app_open(app_name, match_closest=True, output=False)
+        except Exception:
+            if is_instagram:
+                webbrowser.open("https://www.instagram.com/direct/inbox/")
+                opened_via_browser = True
+            else:
+                return f"I couldn't find an app named {app_name} installed on this PC."
 
     # 2. Wait for it to open and focus
-    time.sleep(5) # Give it time to load!
-    
-    # Try to focus the window
-    if not focus_window(app_name):
+    time.sleep(5)
+    focus_target = "Instagram" if opened_via_browser else app_name
+    if not focus_window(focus_target):
         return f"Opened {app_name}, but couldn't focus on the window."
 
-    # 3. The Universal "Search Contact" Move
-    # Most apps use Ctrl+F (Find) or Ctrl+N (New Chat)
-    # We try Ctrl+F first as it's most common for desktop apps
-    pyautogui.hotkey('ctrl', 'f') 
+    # 3. Search contact
+    pyautogui.hotkey('ctrl', 'f')
     time.sleep(2.0)
 
     # 4. Type Contact Name & Select
     pyautogui.write(contact_name)
-    time.sleep(4.0) # Wait for search results
+    time.sleep(4.0)
     pyautogui.press('down')
-    pyautogui.press('enter') # Select the top result
-    time.sleep(5.0) # Wait for chat to open
+    pyautogui.press('enter')
+    time.sleep(5.0)
 
     # 5. Type Message & Send
-    # We use pyperclip to handle emojis or special characters better
     pyperclip.copy(message)
-    pyautogui.hotkey('ctrl', 'v') # Paste message
+    pyautogui.hotkey('ctrl', 'v')
     time.sleep(0.1)
-    pyautogui.press('enter') # Send
+    pyautogui.press('enter')
 
     return f"Sent message to {contact_name} on {app_name}."
 
@@ -442,3 +494,264 @@ def deep_work_mode(mode_type: str):
             
     except Exception as e:
         return f"Failed to activate deep work mode: {e}"
+
+
+def _http_post_json(url: str, payload: dict, timeout: int = 15):
+    """Sends an HTTP POST with JSON payload using requests or urllib fallback."""
+    try:
+        import requests
+        resp = requests.post(url, json=payload, timeout=timeout)
+        return resp.status_code, resp.text
+    except ImportError:
+        body = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json", "User-Agent": "IntelliSpeak+/2.0"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="replace")
+
+
+def _http_get_text(url: str, timeout: int = 10):
+    """Fetches URL HTML text using requests or urllib fallback."""
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) IntelliSpeak+/2.0"}
+    try:
+        import requests
+        resp = requests.get(url, headers=headers, timeout=timeout)
+        resp.raise_for_status()
+        return resp.text
+    except ImportError:
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            charset = resp.headers.get_content_charset() or "utf-8"
+            return resp.read().decode(charset, errors="replace")
+
+
+def trigger_n8n_workflow(
+    action: str,
+    recipient: str = "",
+    subject: str = "",
+    content: str = "",
+    extra_json: str = "{}",
+):
+    """Triggers a cloud/workspace automation in n8n via HTTP POST to N8N_WEBHOOK_URL."""
+    webhook_url = os.getenv("N8N_WEBHOOK_URL", "").strip()
+    if not webhook_url:
+        return "N8N_WEBHOOK_URL is not configured. Add it in System Settings or .env."
+
+    try:
+        parsed_extra = json.loads(extra_json) if extra_json else {}
+    except Exception:
+        parsed_extra = {"raw_extra": extra_json}
+
+    body = {
+        "action": action,
+        "recipient": recipient,
+        "subject": subject,
+        "content": content,
+        "extra": parsed_extra,
+    }
+
+    try:
+        status_code, resp_text = _http_post_json(webhook_url, body, timeout=15)
+        snippet = (resp_text or "").strip()[:500]
+        if 200 <= status_code < 300:
+            return f"n8n workflow '{action}' triggered (HTTP {status_code}). Response: {snippet or 'OK'}"
+        return f"n8n webhook returned HTTP {status_code}: {snippet}"
+    except Exception as e:
+        return f"Failed to trigger n8n workflow: {e}"
+
+
+def _extract_pdf_text(file_path: str):
+    """Extracts text from a PDF using pypdf if installed, otherwise plain-text decode."""
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(file_path)
+        pages = [page.extract_text() or "" for page in reader.pages[:25]]
+        return "\n".join(pages)
+    except ImportError:
+        with open(file_path, "rb") as f:
+            raw = f.read(512_000)
+        return raw.decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+
+
+def _search_local_docs_in(query: str, docs_dir: str):
+    """Searches .txt, .md, .py, and .pdf files inside docs_dir for matching keywords."""
+    clean_query = (query or "").strip()
+    if not clean_query:
+        return "Please provide a search query."
+    if not os.path.isdir(docs_dir):
+        return f"Documents directory not found: {docs_dir}"
+
+    keywords = [kw for kw in re.split(r"\s+", clean_query.lower()) if kw]
+    allowed_exts = {".txt", ".md", ".py", ".pdf"}
+    skip_dirs = {".git", "__pycache__", "node_modules", "venv", ".venv"}
+    matches = []
+    scanned = 0
+    max_files = 400
+
+    for root, dirs, files in os.walk(docs_dir):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in skip_dirs]
+        for fname in files:
+            if scanned >= max_files:
+                break
+            ext = os.path.splitext(fname)[1].lower()
+            if ext not in allowed_exts:
+                continue
+            fpath = os.path.join(root, fname)
+            scanned += 1
+            try:
+                if os.path.getsize(fpath) > 2_000_000:
+                    continue
+                if ext == ".pdf":
+                    text = _extract_pdf_text(fpath)
+                else:
+                    with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                        text = f.read(200_000)
+            except Exception:
+                continue
+
+            if not text:
+                continue
+            text_lower = text.lower()
+            hit_pos = -1
+            score = 0
+            for kw in keywords:
+                idx = text_lower.find(kw)
+                if idx != -1:
+                    score += 1
+                    if hit_pos == -1 or idx < hit_pos:
+                        hit_pos = idx
+
+            if score > 0:
+                start = max(0, hit_pos - 60)
+                end = min(len(text), hit_pos + 160)
+                snippet = re.sub(r"\s+", " ", text[start:end]).strip()
+                rel_path = os.path.relpath(fpath, docs_dir)
+                matches.append((score, rel_path, snippet))
+
+        if scanned >= max_files:
+            break
+
+    if not matches:
+        return f"No matching documents found in {docs_dir} for '{clean_query}'."
+
+    matches.sort(key=lambda item: (-item[0], item[1]))
+    lines = [f"Found {len(matches)} matching document(s) for '{clean_query}':"]
+    for _, rel_path, snippet in matches[:5]:
+        lines.append(f"- {rel_path}: ...{snippet}...")
+    return "\n".join(lines)
+
+
+def search_local_docs(query: str):
+    """Searches .txt, .md, .py, and .pdf files in the user's Documents folder for keywords."""
+    docs_dir = os.path.join(os.path.expanduser("~"), "Documents")
+    return _search_local_docs_in(query, docs_dir)
+
+
+class _WebsiteInspectorParser(HTMLParser):
+    """Lightweight HTML parser extracting title, meta description, and script/link references."""
+
+    def __init__(self):
+        super().__init__()
+        self._in_title = False
+        self.title_parts = []
+        self.meta_description = ""
+        self.script_srcs = []
+        self.link_hrefs = []
+        self.generator = ""
+
+    def handle_starttag(self, tag, attrs):
+        tag_lower = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        if tag_lower == "title":
+            self._in_title = True
+        elif tag_lower == "meta":
+            name = attr_map.get("name", "").lower()
+            prop = attr_map.get("property", "").lower()
+            content = attr_map.get("content", "").strip()
+            if name == "description" and content and not self.meta_description:
+                self.meta_description = content
+            elif prop == "og:description" and content and not self.meta_description:
+                self.meta_description = content
+            elif name == "generator" and content and not self.generator:
+                self.generator = content
+        elif tag_lower == "script":
+            src = attr_map.get("src", "").strip()
+            if src:
+                self.script_srcs.append(src)
+        elif tag_lower == "link":
+            href = attr_map.get("href", "").strip()
+            if href:
+                self.link_hrefs.append(href)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title_parts.append(data)
+
+
+def inspect_website(url: str):
+    """Fetches a webpage's HTML and returns its title, meta description, and detected frontend stack."""
+    target_url = (url or "").strip()
+    if not target_url:
+        return "Please provide a website URL."
+    if not target_url.startswith(("http://", "https://")):
+        target_url = f"https://{target_url}"
+
+    try:
+        html = _http_get_text(target_url, timeout=10)
+    except Exception as e:
+        return f"Failed to fetch {target_url}: {e}"
+
+    parser = _WebsiteInspectorParser()
+    try:
+        parser.feed(html)
+    except Exception:
+        pass
+
+    title = re.sub(r"\s+", " ", "".join(parser.title_parts)).strip() or "N/A"
+    description = parser.meta_description or "N/A"
+
+    html_lower = html.lower()
+    asset_blob = " ".join(parser.script_srcs + parser.link_hrefs).lower()
+    signatures = [
+        ("Next.js", ["__next_data__", "/_next/static", "next.js"]),
+        ("Nuxt", ["__nuxt__", "/_nuxt/", "nuxt"]),
+        ("React", ["data-reactroot", "react-dom", "react.production", "/react@"]),
+        ("Vue.js", ["data-v-", "vue.global", "vue.runtime", "/vue@"]),
+        ("Angular", ["ng-version", "angular.min.js", "@angular/"]),
+        ("Svelte", ["__svelte", "svelte"]),
+        ("Tailwind CSS", ["tailwindcss", "cdn.tailwindcss.com"]),
+        ("Bootstrap", ["bootstrap.min.css", "bootstrap.bundle", "bootstrap.min.js"]),
+        ("jQuery", ["jquery.min.js", "jquery-"]),
+        ("Vite", ["/@vite/client", "vite"]),
+        ("WordPress", ["wp-content/", "wp-includes/", "wordpress"]),
+        ("GSAP", ["gsap.min.js", "gsap"]),
+        ("Three.js", ["three.min.js", "three.module.js"]),
+    ]
+
+    detected = []
+    for label, markers in signatures:
+        if any(m in html_lower or m in asset_blob for m in markers):
+            detected.append(label)
+    if parser.generator and parser.generator not in detected:
+        detected.append(f"Generator: {parser.generator}")
+
+    scripts_preview = ", ".join(parser.script_srcs[:8]) if parser.script_srcs else "None detected"
+    frameworks_str = ", ".join(detected) if detected else "None clearly detected"
+
+    return (
+        f"URL: {target_url}\n"
+        f"Title: {title}\n"
+        f"Meta Description: {description}\n"
+        f"Detected Frameworks/Tech: {frameworks_str}\n"
+        f"Scripts ({len(parser.script_srcs)}): {scripts_preview}"
+    )

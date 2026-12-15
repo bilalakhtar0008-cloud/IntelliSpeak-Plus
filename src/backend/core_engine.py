@@ -1,6 +1,8 @@
 import google.generativeai as genai
 import os
 import json
+import time
+import datetime
 from src.backend import tools
 from dotenv import load_dotenv
 import io 
@@ -51,7 +53,6 @@ def initialize_ai():
             tools.media_control,        
             tools.file_manager,         
             tools.get_time_date,        
-            tools.send_email_tool,
             tools.open_app, 
             tools.close_app,
             tools.google_search, 
@@ -61,7 +62,12 @@ def initialize_ai():
             tools.create_new_file,
             tools.minimize_window,
             tools.write_code,
-            tools.deep_work_mode
+            tools.deep_work_mode,
+            tools.remember_fact,
+            tools.forget_fact,
+            tools.trigger_n8n_workflow,
+            tools.search_local_docs,
+            tools.inspect_website,
         ]
         prompt_path = os.path.join(BASE_DIR, "config", "system_prompt.txt")
         sys_prompt = ""
@@ -71,6 +77,16 @@ def initialize_ai():
                 sys_prompt = f.read()
         else:
             print(">> WARNING: system_prompt.txt not found in config folder!")
+
+        saved_memories = tools.load_memory()
+        if saved_memories:
+            memory_block = "\n".join(f"- {fact}" for fact in saved_memories)
+            sys_prompt = (
+                f"{sys_prompt}\n\nLONG-TERM MEMORY (Saved User Preferences & Facts):\n{memory_block}"
+                if sys_prompt
+                else f"LONG-TERM MEMORY (Saved User Preferences & Facts):\n{memory_block}"
+            )
+
         # Using Gemini 2.5 Flash
         ai_model = genai.GenerativeModel(model_name='gemini-2.5-flash', tools=tools_list , system_instruction=sys_prompt if sys_prompt else None)
         chat_session = ai_model.start_chat(enable_automatic_function_calling=True)
@@ -102,41 +118,48 @@ def ask_brain(user_text):
     if not chat_session:
         if not initialize_ai():
             return "System Error: API Key missing."
-    try:
-        # --- VISION MODE FIX ---
-        triggers = ["look at", "what is on my screen", "read the screen", "read screen", "analyze screen", "tell me what it is about"]
-        
-        if any(trigger in user_text.lower() for trigger in triggers):
-             print(">> VISION MODE DETECTED")
-             
-             # 1. Get the Image
-             screenshot = tools.analyze_screen(user_text)
-             
-             if screenshot:
-                 try:
-                     # --- THE FIX: Convert to Bytes manually ---
-                     img_byte_arr = io.BytesIO()
-                     screenshot.save(img_byte_arr, format='JPEG')
-                     img_bytes = img_byte_arr.getvalue()
-                     
-                     # Create the Blob dictionary
-                     image_blob = {'mime_type': 'image/jpeg', 'data': img_bytes}
-                     
-                     # Send to Vision Model
-                     vision_model = genai.GenerativeModel('gemini-2.5-flash')
-                     response = vision_model.generate_content([user_text, image_blob])
-                     return response.text
-                     
-                 except Exception as v_err:
-                     return f"Vision Error: {v_err}"
-             else:
-                 return "I tried to look at the screen but the image was empty."
 
-        # Normal Chat
-        response = chat_session.send_message(user_text)
-        return response.text
-    except Exception as e:
-        err_msg = str(e)
-        if "429" in err_msg:
-            return "I am overloaded. Please wait 1 minute."
-        return f"Error: {e}"
+    now_str = datetime.datetime.now().strftime("%A, %B %d, %Y %I:%M %p")
+    enriched_prompt = f"[Current System Time: {now_str}]\n{user_text}"
+
+    # --- VISION MODE FIX ---
+    triggers = ["look at", "what is on my screen", "read the screen", "read screen", "analyze screen", "tell me what it is about"]
+
+    if any(trigger in user_text.lower() for trigger in triggers):
+        print(">> VISION MODE DETECTED")
+        screenshot = tools.analyze_screen(user_text)
+
+        if screenshot:
+            img_byte_arr = io.BytesIO()
+            screenshot.save(img_byte_arr, format='JPEG')
+            img_bytes = img_byte_arr.getvalue()
+            image_blob = {'mime_type': 'image/jpeg', 'data': img_bytes}
+
+            vision_model = genai.GenerativeModel('gemini-2.5-flash')
+            for attempt in range(2):
+                try:
+                    response = vision_model.generate_content([enriched_prompt, image_blob])
+                    return response.text
+                except Exception as v_err:
+                    if "429" in str(v_err):
+                        return "I am overloaded. Please wait 1 minute."
+                    if attempt == 0:
+                        time.sleep(1)
+                        continue
+                    return f"Vision Error: {v_err}"
+        else:
+            return "I tried to look at the screen but the image was empty."
+
+    # Normal Chat on the same gemini-2.5-flash session with 1s auto-retry on transient errors
+    for attempt in range(2):
+        try:
+            response = chat_session.send_message(enriched_prompt)
+            return response.text
+        except Exception as e:
+            err_msg = str(e)
+            if "429" in err_msg:
+                return "I am overloaded. Please wait 1 minute."
+            if attempt == 0:
+                time.sleep(1)
+                continue
+            return f"Error: {e}"

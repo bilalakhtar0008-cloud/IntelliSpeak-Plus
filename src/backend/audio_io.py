@@ -1,6 +1,7 @@
 import speech_recognition as sr
 import os
 import asyncio
+import tempfile
 import pygame
 import edge_tts
 from src.backend import core_engine
@@ -8,38 +9,56 @@ from src.backend import core_engine
 # Initialize Pygame mixer for audio playback
 pygame.mixer.init()
 
+
+def _play_audio_file(file_path: str):
+    """Unloads prior audio, plays file_path completely via pygame.mixer, and deletes it."""
+    try:
+        try:
+            pygame.mixer.music.stop()
+            pygame.mixer.music.unload()
+        except Exception:
+            pass
+        pygame.mixer.music.load(file_path)
+        pygame.mixer.music.play()
+        while pygame.mixer.music.get_busy():
+            pygame.time.Clock().tick(10)
+    finally:
+        try:
+            pygame.mixer.music.unload()
+        except Exception:
+            pass
+        try:
+            os.remove(file_path)
+        except OSError:
+            pass
+
+
 # --- VOICE ENGINE (EDGE TTS) ---
 def speak(text):
-    print(f"AI: {text}") 
+    print(f"AI: {text}")
+    temp_path = None
     try:
-        # Define voice model and temporary file name
-        VOICE = 'en-IN-PrabhatNeural' 
-        OUTPUT_FILE = "temp_audio.mp3"
+        voice = (os.getenv("TTS_VOICE") or "en-IN-PrabhatNeural").strip()
+        rate = (os.getenv("TTS_RATE") or "+0%").strip()
+        pitch = (os.getenv("TTS_PITCH") or "+0Hz").strip()
 
-        # Async function to generate and save audio from cloud
+        fd, temp_path = tempfile.mkstemp(prefix="tts_", suffix=".mp3")
+        os.close(fd)
+
         async def _generate_audio():
-            communicate = edge_tts.Communicate(text, VOICE)
-            await communicate.save(OUTPUT_FILE)
+            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
+            await communicate.save(temp_path)
 
-        # Execute async generation synchronously
         asyncio.run(_generate_audio())
-
-        # Load and play the generated audio
-        pygame.mixer.music.load(OUTPUT_FILE)
-        pygame.mixer.music.play()
-
-        # Wait until audio finishes playing before proceeding
-        while pygame.mixer.music.get_busy():
-             pygame.time.Clock().tick(10)
-                        
-        # Cleanup audio file to save space and prevent permission errors
-        pygame.mixer.music.unload()
-        try:
-             os.remove(OUTPUT_FILE)
-        except OSError:
-             pass
+        _play_audio_file(temp_path)
+        temp_path = None
 
     except Exception as e:
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
         print(f"VOICE ERROR: {e}")
         print("Fallback: Speech failed.")
 

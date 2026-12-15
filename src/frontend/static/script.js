@@ -210,6 +210,10 @@ async function fetchAccountInfo() {
         let data = await res.json();
         document.getElementById('user-email').innerText = data.email;
         document.getElementById('last-login').innerText = data.last_login;
+        const webhookInput = document.getElementById('n8n-webhook-input');
+        if (webhookInput && data.n8n_webhook_url !== undefined) {
+            webhookInput.value = data.n8n_webhook_url || "";
+        }
     } catch (e) { console.error("Error fetching account", e); }
 }
 
@@ -251,6 +255,21 @@ async function updateAPIKey() {
     alert(data.message || "API Key updated!");
     if (data.status === "success") {
         document.getElementById('api-key-input').value = "";
+    }
+}
+
+async function updateWebhookUrl() {
+    const webhookUrl = document.getElementById('n8n-webhook-input').value.trim();
+    try {
+        const res = await fetch('/update_webhook_url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ webhook_url: webhookUrl })
+        });
+        const data = await res.json();
+        alert(data.message || "n8n Webhook URL updated!");
+    } catch (e) {
+        alert("Failed to update n8n Webhook URL.");
     }
 }
 
