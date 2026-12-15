@@ -15,8 +15,13 @@ import json
 import PIL.ImageGrab  # For Screen Vision
 
 # --- CONFIG & HELPERS ---
-CONFIG_FILE = "config/config.json"
-CONTACTS_FILE = "config/contacts.json"
+if getattr(sys, 'frozen', False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+
+CONFIG_FILE = os.path.join(BASE_DIR, "config", "config.json")
+CONTACTS_FILE = os.path.join(BASE_DIR, "config", "contacts.json")
 
 def load_config():
     if os.path.exists(CONFIG_FILE):

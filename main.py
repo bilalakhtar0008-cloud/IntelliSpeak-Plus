@@ -3,6 +3,7 @@ import os
 import sys
 import json ### NEW: Needed for saving config
 import pystray
+import psutil
 from PIL import Image
 from flask import Flask, request, jsonify, render_template
 import webview
@@ -63,18 +64,17 @@ def process():
     
     data = request.json
     user_input = data.get('command')
-    # Get the mode ('voice' or 'text') sent from JS. Default to 'text'.
     input_mode = data.get('mode', 'text') 
     
-    # If this is the FIRST message of the session, set the session type
     if len(current_chat_log) == 0:
         current_session_type = input_mode
 
-    # 1. Log User Message
-    current_chat_log.append({"sender": "user", "text": user_input})
+    # 1. Log User Message (sync with live UI log)
+    user_msg = {"sender": "user", "text": user_input}
+    current_chat_log.append(user_msg)
+    core_engine.live_chat_log.append(user_msg)
     
-    # 2. Ask the Brain (Your existing logic)
-    # Ensure 'core_engine' is imported at the top of main.py!
+    # 2. Ask the Brain
     try:
         reply_text = core_engine.ask_brain(user_input)
     except Exception as e:
@@ -82,73 +82,66 @@ def process():
         print(f"Error: {e}")
 
     # 3. Log AI Message
-    current_chat_log.append({"sender": "ai", "text": reply_text})
+    ai_msg = {"sender": "ai", "text": reply_text}
+    current_chat_log.append(ai_msg)
+    core_engine.live_chat_log.append(ai_msg)
     
     return jsonify({"reply": reply_text})
 
 
-# --- ROUTE 2: SAVE & START NEW CHAT (New) ---
+# --- ROUTE 2: SAVE & START NEW CHAT ---
 @app.route('/new_chat', methods=['POST'])
 def new_chat():
     global current_chat_log, current_session_type
     
-    # Only save if there is actually a conversation to save
     if len(current_chat_log) > 0:
         history_data = []
         
-        # Load existing history file if it exists
         if os.path.exists(HISTORY_FILE):
             with open(HISTORY_FILE, 'r') as f:
                 try: history_data = json.load(f)
                 except: history_data = []
         
-        # Generate a Title from the first user message (e.g., "Open Youtube...")
         title = "New Conversation"
         for msg in current_chat_log:
             if msg['sender'] == 'user':
-                title = msg['text'][:20] + "..." # Take first 20 chars
+                title = msg['text'][:20] + "..."
                 break
         
-        # Create the Entry
         new_entry = {
             "title": title,
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "type": current_session_type, # <--- SAVES 'voice' or 'text'
+            "type": current_session_type,
             "messages": current_chat_log
         }
         
         history_data.append(new_entry)
         
-        # Save to file
         with open(HISTORY_FILE, 'w') as f:
             json.dump(history_data, f, indent=4)
             
-    # RESET EVERYTHING
     current_chat_log = []
     current_session_type = "text" 
     return jsonify({"status": "success"})
 
 
-# --- ROUTE 3: GET HISTORY (New) ---
+# --- ROUTE 3: GET HISTORY ---
 @app.route('/get_history', methods=['GET'])
 def get_history():
     if os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, 'r') as f:
             try:
                 data = json.load(f)
-                # Return the last 20 chats, reversed (newest first)
                 return jsonify(data[-20:][::-1]) 
             except:
                 return jsonify([])
     return jsonify([])
 
+
 # --- ROUTE 4: SETTINGS - GET ACCOUNT INFO ---
 @app.route('/get_account_info', methods=['GET'])
 def get_account_info():
-    # 1. Fetch Email from Environment Variable
     user_email = os.getenv("GMAIL_USER", "user@intellispeak.ai")
-            
-    # 2. Get Login Activity
     login_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     device_name = socket.gethostname()
     
@@ -156,31 +149,22 @@ def get_account_info():
         "email": user_email,
         "last_login": f"{login_time} on {device_name}"
     })
-    # 2. Get Login Activity (Simulated)
-    login_time = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    device_name = socket.gethostname()
-    
-    return jsonify({
-        "email": user_email,
-        "last_login": f"{login_time} on {device_name}"
-    })
+
 
 # --- ROUTE 5: SETTINGS - UPDATE API KEY ---
 @app.route('/update_api_key', methods=['POST'])
 def update_api_key():
-    new_key = request.json.get('api_key')
+    new_key = request.json.get('api_key', '').strip()
     
     if not new_key:
         return jsonify({"status": "error", "message": "Key cannot be empty"})
 
-    # Read all lines from .env
     if os.path.exists(ENV_FILE):
         with open(ENV_FILE, 'r') as f:
             lines = f.readlines()
     else:
         lines = []
 
-    # Update or Add the Key
     key_found = False
     new_lines = []
     for line in lines:
@@ -193,25 +177,34 @@ def update_api_key():
     if not key_found:
         new_lines.append(f"GEMINI_API_KEY={new_key}\n")
 
-    # Write back
     with open(ENV_FILE, 'w') as f:
         f.writelines(new_lines)
     
-    # Reload environment immediately so Python knows the new key
+    # Reload .env and re-initialize Gemini Brain immediately
     load_dotenv(override=True)
-        
-    return jsonify({"status": "success"})
+    if core_engine.initialize_ai():
+        return jsonify({"status": "success", "message": "API Key updated & AI Brain reloaded!"})
+    else:
+        return jsonify({"status": "error", "message": "Key saved, but AI failed to initialize. Check key validity."})
+
 
 @app.route('/get_live_chat', methods=['GET'])
 def get_live_chat():
-    # UI ko latest chat bhejega
     return jsonify(core_engine.live_chat_log)
+
+
+@app.route('/system_stats', methods=['GET'])
+def system_stats():
+    cpu = psutil.cpu_percent(interval=None)
+    ram = psutil.virtual_memory().percent
+    brain_state = "Brain Online" if core_engine.chat_session else "Brain Offline"
+    return jsonify({"cpu": cpu, "ram": ram, "status": brain_state})
+
 
 # --- ROUTE 6: LOGOUT ---
 @app.route('/logout')
 def logout():
     return jsonify({"status": "logged_out"})
-
 def run_server():
     app.run(port=5000, use_reloader=False)
 

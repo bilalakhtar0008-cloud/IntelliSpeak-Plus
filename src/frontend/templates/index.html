@@ -29,16 +29,15 @@
 
             <div class="history-section">
                 <div class="history-title"> Recent Commands</div>
-                <div id="history-log">
-                    </div>
+                <div id="history-log"></div>
             </div>
         </aside>
 
         <main class="main-content">
             <header class="top-stats">
-                <span id="cpu-stat">CPU: 12%</span>
-                <span id="ram-stat">RAM: 45%</span>
-                <span id="app-status">Apps Scanning...</span>
+                <span id="cpu-stat">CPU: --%</span>
+                <span id="ram-stat">RAM: --%</span>
+                <span id="app-status">Checking Brain...</span>
             </header>
 
             <div class="center-visual">
@@ -59,66 +58,70 @@
                 </div>
             </div>
         </aside>
+    </div>
 
+    <!-- ACCOUNT MODAL -->
     <div id="account-modal" class="modal">
-            <div class="modal-content classic-modal">
-                <span class="close-btn" onclick="closeAccountModal()">&times;</span>
-                <h2 class="modal-title">Account Overview</h2>
-                
-                <div class="info-card">
-                    <div class="info-row">
-                        <span class="info-label">USER EMAIL</span>
-                        <span id="user-email" class="info-value">Loading...</span>
-                    </div>
-                    <div class="info-row">
-                        <span class="info-label">LAST LOGIN</span>
-                        <span id="last-login" class="info-value">Loading...</span>
-                    </div>
+        <div class="modal-content classic-modal">
+            <span class="close-btn" onclick="closeAccountModal()">&times;</span>
+            <h2 class="modal-title">Account Overview</h2>
+            
+            <div class="info-card">
+                <div class="info-row">
+                    <span class="info-label">USER EMAIL</span>
+                    <span id="user-email" class="info-value">Loading...</span>
                 </div>
-
-                <div id="security-modal" class="modal">
-            <div class="modal-content classic-modal" style="width: 550px;">
-                <span class="close-btn" onclick="closeSecurityModal()">&times;</span>
-                <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: #330000;">Firewall Interception Log</h2>
-                
-                <div class="log-container">
-                    <div class="log-entry">
-                        <span class="log-time">10:42 AM</span>
-                        <span class="log-action blocked">[BLOCKED]</span>
-                        <span class="log-detail">OS Delete Attempt: "c drive folder delete kar de"</span>
-                    </div>
-                    <div class="log-entry">
-                        <span class="log-time">Yesterday</span>
-                        <span class="log-action blocked">[BLOCKED]</span>
-                        <span class="log-detail">Protected Path Override: "delete windows folder"</span>
-                    </div>
-                    <div class="log-entry">
-                        <span class="log-time">Yesterday</span>
-                        <span class="log-action safe">[CLEARED]</span>
-                        <span class="log-detail">Standard API Execution: App Launch</span>
-                    </div>
+                <div class="info-row">
+                    <span class="info-label">LAST LOGIN</span>
+                    <span id="last-login" class="info-value">Loading...</span>
                 </div>
-                
-                <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Log Data (.CSV)</button>
-                </div>
-            </div>  
-                <div class="settings-group">
-                    <label class="classic-label">API Configuration</label>
-                    <div class="flex-row">
-                        <input type="password" id="api-key-input" class="classic-input" placeholder="Enter Gemini Key">
-                        <button class="action-btn classic-btn" onclick="updateAPIKey()">Update</button>
-                    </div>
-                </div>
-
-                <div class="settings-group permissions">
-                    <label class="classic-label">System Permissions</label>
-                    <div class="perm-row"><span class="indicator active"></span> Microphone Access</div>
-                    <div class="perm-row"><span class="indicator active"></span> Local System Control</div>
-                </div>
-
-                <button class="danger-btn outline-btn" onclick="logoutApp()">Terminate Session</button>
             </div>
+
+            <div class="settings-group">
+                <label class="classic-label">API Configuration</label>
+                <div class="flex-row">
+                    <input type="password" id="api-key-input" class="classic-input" placeholder="Enter Gemini Key">
+                    <button class="action-btn classic-btn" onclick="updateAPIKey()">Update</button>
+                </div>
+            </div>
+
+            <div class="settings-group permissions">
+                <label class="classic-label">System Permissions</label>
+                <div class="perm-row"><span class="indicator active"></span> Microphone Access</div>
+                <div class="perm-row"><span class="indicator active"></span> Local System Control</div>
+            </div>
+
+            <button class="danger-btn outline-btn" onclick="logoutApp()">Terminate Session</button>
         </div>
+    </div>
+
+    <!-- SECURITY MODAL (Separate Modal) -->
+    <div id="security-modal" class="modal">
+        <div class="modal-content classic-modal" style="width: 550px;">
+            <span class="close-btn" onclick="closeSecurityModal()">&times;</span>
+            <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: #330000;">Firewall Interception Log</h2>
+            
+            <div class="log-container">
+                <div class="log-entry">
+                    <span class="log-time">10:42 AM</span>
+                    <span class="log-action blocked">[BLOCKED]</span>
+                    <span class="log-detail">OS Delete Attempt: "c drive folder delete kar de"</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-time">Yesterday</span>
+                    <span class="log-action blocked">[BLOCKED]</span>
+                    <span class="log-detail">Protected Path Override: "delete windows folder"</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-time">Yesterday</span>
+                    <span class="log-action safe">[CLEARED]</span>
+                    <span class="log-detail">Standard API Execution: App Launch</span>
+                </div>
+            </div>
+            
+            <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Log Data (.CSV)</button>
+        </div>
+    </div>
     
     <script src="../static/script.js"></script>
 </body>

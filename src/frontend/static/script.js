@@ -28,8 +28,8 @@ async function updateAPIKey() {
         body: JSON.stringify({ api_key: newKey })
     });
     let data = await res.json();
+    alert(data.message || "API Key updated!");
     if (data.status === "success") {
-        alert("API Key updated!");
         document.getElementById('api-key-input').value = "";
     }
 }
@@ -118,6 +118,29 @@ function exportLogs() {
 
 // Macro Triggers
 async function triggerMacro(mode) {
-    alert("Initiating " + mode.toUpperCase() + " sequence...");
-    // Future step: Isko backend API route (jaise /run_command) ke saath link kar denge.
+    const commandText = mode === 'coding' 
+        ? "Activate coding deep work mode" 
+        : "Activate study deep work mode";
+
+    try {
+        await fetch('/process', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command: commandText, mode: 'text' })
+        });
+    } catch (e) {
+        alert("Failed to trigger macro: " + e);
+    }
+}
+// Live System Stats Polling 
+async function fetchSystemStats() {
+    try {
+        let res = await fetch('/system_stats');
+        let stats = await res.json();
+        document.getElementById('cpu-stat').innerText = `CPU: ${stats.cpu}%`;
+        document.getElementById('ram-stat').innerText = `RAM: ${stats.ram}%`;
+        document.getElementById('app-status').innerText = stats.status;
+    } catch (e) {
+        // Ignore transient fetch errors
+    }
 }
