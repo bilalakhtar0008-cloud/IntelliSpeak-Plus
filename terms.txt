@@ -1,0 +1,39 @@
+END USER LICENSE AGREEMENT (EULA) FOR INTELLISPEAK+
+
+IMPORTANT - READ CAREFULLY: By installing, copying, or otherwise using IntelliSpeak+, 
+you agree to be bound by the terms of this End User License Agreement.
+
+1. API USAGE & THIRD-PARTY INTEGRATIONS
+IntelliSpeak+ requires a valid Google Gemini API Key to function as its core AI engine. 
+You are solely responsible for obtaining this key, maintaining its security, and complying with Google's Terms of Service. 
+Furthermore, the software may interact with third-party platforms (e.g., YouTube, Local Applications, Image Generation APIs) via automated macros. 
+You agree to adhere to the respective terms of these third-party platforms.
+
+2. SYSTEM ACCESS & AUTONOMOUS ACTIONS
+IntelliSpeak+ is an autonomous desktop assistant with the capability to read, modify, execute, and delete local files based on your voice and text commands. 
+While the software includes a built-in multi-layered security firewall designed to prevent the execution of malicious commands or deletion of critical system paths (e.g., Windows, System32), autonomous AI operations carry inherent risks. 
+You agree to use this software entirely at your own risk.
+
+3. PRIVACY & LOCAL DATA STORAGE
+IntelliSpeak+ prioritizes your privacy. 
+Your configured API Keys, security audit logs, and environment variables are stored locally on your own system. 
+The developer does not collect, transmit, or store your API keys or personal command history on any external developer servers. 
+Microphone access is strictly utilized for active command processing.
+
+4. EXPERIMENTAL NATURE & RESEARCH
+You acknowledge that IntelliSpeak+ involves experimental AI firewall architecture and advanced prompt execution. 
+It is provided for personal, productivity, and research purposes. The software behavior may occasionally be unpredictable. 
+
+5. PROHIBITED USE
+You agree not to use IntelliSpeak+ to execute malicious code on third-party systems, bypass standard OS security protocols maliciously, generate illegal content, or reverse-engineer the core firewall mechanics for destructive purposes.
+
+6. LIMITATION OF LIABILITY
+INTELLISPEAK+ IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. 
+IN NO EVENT SHALL THE CREATOR/DEVELOPER BE LIABLE FOR ANY CLAIM, DAMAGES, DATA LOSS, SYSTEM CORRUPTION, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF THIS SOFTWARE. 
+
+7. GOVERNING LAW & JURISDICTION
+This EULA shall be governed by and construed in accordance with the laws of India.
+Any disputes arising under or in connection with this agreement shall be subject to the exclusive jurisdiction of the courts located in West Bengal, India.
+
+8. ACCEPTANCE
+By selecting "I Accept", you acknowledge that you have read this agreement, understand it, and agree to be bound by its terms and conditions.

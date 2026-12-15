@@ -1,0 +1,131 @@
+import google.generativeai as genai
+import os
+import json
+from src.backend import tools
+from dotenv import load_dotenv
+import io 
+
+# --- PATH SETUP ---
+current_dir = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.abspath(os.path.join(current_dir, '..', '..')) 
+env_path = os.path.join(BASE_DIR, ".env")
+
+# Force load the .env file from the root
+load_dotenv(env_path, override=True)
+
+# Global Session
+chat_session = None
+live_chat_log = [] # This will store the entire conversation history for context and debugging.
+
+# --- SECURITY FIREWALL CONFIG ---
+DANGEROUS_KEYWORDS = [
+    "format", "delete c drive", "delete system32", "uda de", 
+    "sab delete kar", "wipe hard drive", "destroy", "wipe disk"
+]
+
+def pre_llm_firewall(user_text):
+    """Checks for obvious malicious commands before sending to Gemini."""
+    text_lower = user_text.lower()
+    for word in DANGEROUS_KEYWORDS:
+        if word in text_lower:
+            return True # Attack detected!
+    return False
+
+def initialize_ai():
+    global chat_session
+    
+    # Read Key from Environment Variable
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        print(f"--- ERROR: NO API KEY FOUND IN {env_path} ---")
+        return False
+
+    try:
+        genai.configure(api_key=api_key)
+        
+        # LINKING THE TOOLS
+        tools_list = [
+            tools.analyze_screen,
+            tools.universal_message_sender,
+            tools.media_control,        
+            tools.file_manager,         
+            tools.get_time_date,        
+            tools.send_email_tool,
+            tools.open_app, 
+            tools.close_app,
+            tools.google_search, 
+            tools.play_youtube, 
+            tools.clean_downloads, 
+            tools.get_battery,
+            tools.create_new_file,
+            tools.minimize_window,
+            tools.write_code,
+            tools.deep_work_mode
+        ]
+        prompt_path = os.path.join(BASE_DIR, "config", "system_prompt.txt")
+        sys_prompt = ""
+        
+        if os.path.exists(prompt_path):
+            with open(prompt_path, "r", encoding="utf-8") as f:
+                sys_prompt = f.read()
+        else:
+            print(">> WARNING: system_prompt.txt not found in config folder!")
+        # Using Gemini 2.5 Flash
+        model = genai.GenerativeModel(model_name='gemini-2.5-flash', tools=tools_list , system_instruction=sys_prompt if sys_prompt else None)
+        chat_session = model.start_chat(enable_automatic_function_calling=True)
+        print("--- AI SYSTEM ONLINE ---")
+        return True 
+    except Exception as e:
+        print(f"AI Setup Failed: {e}")
+        return False
+
+
+def ask_brain(user_text):
+    global chat_session
+    # Pre-LLM Firewall Check
+    if pre_llm_firewall(user_text):
+        print(f"🔥 FIREWALL BLOCKED: Malicious command intercepted -> {user_text}")
+        return "Command blocked by system firewall due to security reasons."
+    
+    if not chat_session:
+        if not initialize_ai():
+            return "System Error: API Key missing."
+    try:
+        # --- VISION MODE FIX ---
+        triggers = ["look at", "what is on my screen", "read the screen", "read screen", "analyze screen", "tell me what it is about"]
+        
+        if any(trigger in user_text.lower() for trigger in triggers):
+             print(">> VISION MODE DETECTED")
+             
+             # 1. Get the Image
+             screenshot = tools.analyze_screen(user_text)
+             
+             if screenshot:
+                 try:
+                     # --- THE FIX: Convert to Bytes manually ---
+                     img_byte_arr = io.BytesIO()
+                     screenshot.save(img_byte_arr, format='JPEG')
+                     img_bytes = img_byte_arr.getvalue()
+                     
+                     # Create the Blob dictionary
+                     image_blob = {'mime_type': 'image/jpeg', 'data': img_bytes}
+                     
+                     # Send to Vision Model
+                     vision_model = genai.GenerativeModel('gemini-2.5-flash')
+                     response = vision_model.generate_content([user_text, image_blob])
+                     return response.text
+                     
+                 except Exception as v_err:
+                     return f"Vision Error: {v_err}"
+             else:
+                 return "I tried to look at the screen but the image was empty."
+
+        # Normal Chat
+        response = chat_session.send_message(user_text)
+        return response.text
+    except Exception as e:
+        err_msg = str(e)
+        if "429" in err_msg:
+            return "I am overloaded. Please wait 1 minute."
+        return f"Error: {e}"

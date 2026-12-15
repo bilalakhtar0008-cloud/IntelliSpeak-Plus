@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelliSpeak+</title>
+    <link rel="stylesheet" href="../static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="brand-title">IntelliSpeak <span class="plus">+</span></div>
+            
+            <button class="menu-btn" onclick="openAccountModal()">
+                 My Account
+            </button>
+            <button class="menu-btn security-btn" onclick="openSecurityModal()">
+                 Security Logs
+            </button>
+
+            <div class="macro-section">
+                <div class="macro-title"> Quick Triggers</div>
+                <div class="macro-buttons">
+                    <button class="macro-btn" onclick="triggerMacro('coding')">💻 Code</button>
+                    <button class="macro-btn" onclick="triggerMacro('study')">📚 Study</button>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <div class="history-title"> Recent Commands</div>
+                <div id="history-log">
+                    </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-stats">
+                <span id="cpu-stat">CPU: 12%</span>
+                <span id="ram-stat">RAM: 45%</span>
+                <span id="app-status">Apps Scanning...</span>
+            </header>
+
+            <div class="center-visual">
+                <div class="logo-circle">
+                    <img src="../static/images/sparkle_icon.png" alt="Logo" class="main-logo-img">
+                </div>
+                <p class="status-text">System Online & Ready</p>
+            </div>
+        </main>
+
+        <aside class="chat-sidebar">
+            <div class="chat-header">Live Conversation Log</div>
+            
+            <div class="chat-log" id="chat-box">
+                <div class="msg ai">
+                    <span class="icon"><img src="../static/images/sparkle_icon.png" class="small-icon-img"></span>
+                    <div class="text-bubble">Hello, I am IntelliSpeak+. Awaiting your voice command...</div>
+                </div>
+            </div>
+        </aside>
+
+    <div id="account-modal" class="modal">
+            <div class="modal-content classic-modal">
+                <span class="close-btn" onclick="closeAccountModal()">&times;</span>
+                <h2 class="modal-title">Account Overview</h2>
+                
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">USER EMAIL</span>
+                        <span id="user-email" class="info-value">Loading...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">LAST LOGIN</span>
+                        <span id="last-login" class="info-value">Loading...</span>
+                    </div>
+                </div>
+
+                <div id="security-modal" class="modal">
+            <div class="modal-content classic-modal" style="width: 550px;">
+                <span class="close-btn" onclick="closeSecurityModal()">&times;</span>
+                <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: #330000;">Firewall Interception Log</h2>
+                
+                <div class="log-container">
+                    <div class="log-entry">
+                        <span class="log-time">10:42 AM</span>
+                        <span class="log-action blocked">[BLOCKED]</span>
+                        <span class="log-detail">OS Delete Attempt: "c drive folder delete kar de"</span>
+                    </div>
+                    <div class="log-entry">
+                        <span class="log-time">Yesterday</span>
+                        <span class="log-action blocked">[BLOCKED]</span>
+                        <span class="log-detail">Protected Path Override: "delete windows folder"</span>
+                    </div>
+                    <div class="log-entry">
+                        <span class="log-time">Yesterday</span>
+                        <span class="log-action safe">[CLEARED]</span>
+                        <span class="log-detail">Standard API Execution: App Launch</span>
+                    </div>
+                </div>
+                
+                <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Log Data (.CSV)</button>
+                </div>
+            </div>  
+                <div class="settings-group">
+                    <label class="classic-label">API Configuration</label>
+                    <div class="flex-row">
+                        <input type="password" id="api-key-input" class="classic-input" placeholder="Enter Gemini Key">
+                        <button class="action-btn classic-btn" onclick="updateAPIKey()">Update</button>
+                    </div>
+                </div>
+
+                <div class="settings-group permissions">
+                    <label class="classic-label">System Permissions</label>
+                    <div class="perm-row"><span class="indicator active"></span> Microphone Access</div>
+                    <div class="perm-row"><span class="indicator active"></span> Local System Control</div>
+                </div>
+
+                <button class="danger-btn outline-btn" onclick="logoutApp()">Terminate Session</button>
+            </div>
+        </div>
+    
+    <script src="../static/script.js"></script>
+</body>
+</html>
