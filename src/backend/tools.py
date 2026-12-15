@@ -1,6 +1,8 @@
 import os
 import shutil
 import datetime
+import smtplib
+import ssl
 import time
 import webbrowser
 import psutil
@@ -14,6 +16,7 @@ import re
 import threading
 import urllib.request
 import urllib.error
+from email.message import EmailMessage
 from html.parser import HTMLParser
 import PIL.ImageGrab  # For Screen Vision
 
@@ -29,6 +32,8 @@ FIREWALL_LOG_FILE = os.path.join(BASE_DIR, "config", "firewall_logs.json")
 MEMORY_FILE = os.path.join(BASE_DIR, "config", "memory.json")
 _firewall_lock = threading.Lock()
 _memory_lock = threading.Lock()
+_email_call_seq = 0
+_last_email_result = None
 
 def load_config():
     if os.path.exists(CONFIG_FILE):
@@ -250,6 +255,61 @@ def get_time_date():
     """Returns the current date and time."""
     now = datetime.datetime.now()
     return now.strftime("It is %A, %B %d, %Y. The time is %I:%M %p.")
+
+
+def send_email(recipient: str, subject: str, body: str):
+    """Sends a real email via Gmail STARTTLS (port 587) using GMAIL_USER and GMAIL_PASS from .env."""
+    global _email_call_seq, _last_email_result
+    _email_call_seq += 1
+
+    sender = (os.getenv("GMAIL_USER") or "").strip()
+    password = (os.getenv("GMAIL_PASS") or "").replace(" ", "").strip()
+    if not sender or not password:
+        result = "Error: GMAIL_USER or GMAIL_PASS is not configured in .env."
+        _last_email_result = result
+        return result
+
+    clean_recipient = (recipient or "").strip()
+    if "@" in clean_recipient:
+        to_email = clean_recipient
+    else:
+        contacts = load_contacts()
+        normalized_contacts = {k.lower().strip(): v for k, v in contacts.items()}
+        to_email = normalized_contacts.get(clean_recipient.lower(), "")
+
+    if not to_email:
+        result = f"Failed to send email: Contact '{clean_recipient}' not found in contacts.json."
+        print(f"[Email Error] {result}")
+        _last_email_result = result
+        return result
+
+    msg = EmailMessage()
+    msg["From"] = sender
+    msg["To"] = to_email
+    msg["Subject"] = subject
+    msg.set_content(body)
+
+    context = ssl.create_default_context()
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+            server.ehlo()
+            server.starttls(context=context)
+            server.ehlo()
+            server.login(sender, password)
+            server.send_message(msg)
+        result = f"Email successfully sent to {to_email}."
+        _last_email_result = result
+        return result
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"[Email Auth Error] {e}")
+        result = f"Failed to send email: {e}"
+        _last_email_result = result
+        return result
+    except Exception as e:
+        print(f"[Email Error] {e}")
+        result = f"Failed to send email: {e}"
+        _last_email_result = result
+        return result
 
 def universal_message_sender(app_name: str, contact_name: str, message: str):
     """

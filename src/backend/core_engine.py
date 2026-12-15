@@ -18,6 +18,13 @@ load_dotenv(env_path, override=True)
 ai_model = None
 chat_session = None
 live_chat_log = [] # This will store the entire conversation history for context and debugging.
+_pending_email_confirmation = False
+
+_CONFIRM_WORDS = {
+    "yes", "y", "yeah", "yep", "yup", "confirm", "confirmed",
+    "ok", "okay", "sure", "send", "send it", "proceed", "go ahead",
+    "do it", "haan", "ha", "bhej de", "kar de",
+}
 
 # --- SECURITY FIREWALL CONFIG ---
 DANGEROUS_KEYWORDS = [
@@ -53,6 +60,7 @@ def initialize_ai():
             tools.media_control,        
             tools.file_manager,         
             tools.get_time_date,        
+            tools.send_email,
             tools.open_app, 
             tools.close_app,
             tools.google_search, 
@@ -99,14 +107,44 @@ def initialize_ai():
 
 def reset_chat():
     """Clears the live chat log and resets the Gemini conversation session."""
-    global chat_session
+    global chat_session, _pending_email_confirmation
     live_chat_log.clear()
+    _pending_email_confirmation = False
     if ai_model is not None:
         chat_session = ai_model.start_chat(enable_automatic_function_calling=True)
 
 
+def _is_affirmative_confirmation(user_text: str) -> bool:
+    cleaned = (user_text or "").strip().lower().rstrip(".!")
+    return cleaned in _CONFIRM_WORDS
+
+
+def _looks_like_email_confirmation_prompt(user_text: str, reply_text: str) -> bool:
+    combined = f"{user_text or ''} {reply_text or ''}".lower()
+    if "email" not in combined and "mail" not in combined:
+        return False
+    low_reply = (reply_text or "").lower()
+    return any(tok in low_reply for tok in ("confirm", "shall i", "would you like", "should i", "proceed", "?"))
+
+
+def _send_with_retry(prompt: str):
+    """Sends a prompt on the active gemini-2.5-flash session with 1s retry on non-429 errors."""
+    for attempt in range(2):
+        try:
+            response = chat_session.send_message(prompt)
+            return response.text, None
+        except Exception as e:
+            err_msg = str(e)
+            if "429" in err_msg:
+                return None, "I am overloaded. Please wait 1 minute."
+            if attempt == 0:
+                time.sleep(1)
+                continue
+            return None, f"Error: {e}"
+
+
 def ask_brain(user_text):
-    global chat_session
+    global chat_session, _pending_email_confirmation
     # Pre-LLM Firewall Check
     if pre_llm_firewall(user_text):
         print(f"🔥 FIREWALL BLOCKED: Malicious command intercepted -> {user_text}")
@@ -120,7 +158,16 @@ def ask_brain(user_text):
             return "System Error: API Key missing."
 
     now_str = datetime.datetime.now().strftime("%A, %B %d, %Y %I:%M %p")
-    enriched_prompt = f"[Current System Time: {now_str}]\n{user_text}"
+    is_confirming_email = _pending_email_confirmation and _is_affirmative_confirmation(user_text)
+    if is_confirming_email:
+        enriched_prompt = (
+            f"[Current System Time: {now_str}]\n"
+            f"[USER CONFIRMED PENDING EMAIL] The user replied '{user_text}'. "
+            f"You MUST invoke the `send_email` tool right now with the previously stated recipient, subject, and body. "
+            f"Do NOT claim the email was sent unless `send_email` succeeds."
+        )
+    else:
+        enriched_prompt = f"[Current System Time: {now_str}]\n{user_text}"
 
     # --- VISION MODE FIX ---
     triggers = ["look at", "what is on my screen", "read the screen", "read screen", "analyze screen", "tell me what it is about"]
@@ -139,6 +186,7 @@ def ask_brain(user_text):
             for attempt in range(2):
                 try:
                     response = vision_model.generate_content([enriched_prompt, image_blob])
+                    _pending_email_confirmation = False
                     return response.text
                 except Exception as v_err:
                     if "429" in str(v_err):
@@ -151,15 +199,33 @@ def ask_brain(user_text):
             return "I tried to look at the screen but the image was empty."
 
     # Normal Chat on the same gemini-2.5-flash session with 1s auto-retry on transient errors
-    for attempt in range(2):
-        try:
-            response = chat_session.send_message(enriched_prompt)
-            return response.text
-        except Exception as e:
-            err_msg = str(e)
-            if "429" in err_msg:
-                return "I am overloaded. Please wait 1 minute."
-            if attempt == 0:
-                time.sleep(1)
-                continue
-            return f"Error: {e}"
+    seq_before = tools._email_call_seq
+    reply_text, err_text = _send_with_retry(enriched_prompt)
+    if err_text is not None:
+        return err_text
+
+    # If the user confirmed a pending email with "yes", guarantee send_email was actually invoked
+    if is_confirming_email and tools._email_call_seq == seq_before:
+        nudge_prompt = (
+            "You did NOT call the `send_email` tool yet. "
+            "Invoke `send_email(recipient, subject, body)` now with the confirmed email details."
+        )
+        nudge_reply, nudge_err = _send_with_retry(nudge_prompt)
+        if nudge_err is not None:
+            return nudge_err
+        if nudge_reply is not None:
+            reply_text = nudge_reply
+
+    if tools._email_call_seq > seq_before:
+        _pending_email_confirmation = False
+        email_result = tools._last_email_result or ""
+        if email_result.startswith(("Error:", "Failed to send email:")):
+            return email_result
+        return reply_text
+
+    if is_confirming_email:
+        _pending_email_confirmation = False
+        return "Failed to send email: Email tool was not invoked after confirmation. Please repeat the email details."
+
+    _pending_email_confirmation = _looks_like_email_confirmation_prompt(user_text, reply_text)
+    return reply_text
