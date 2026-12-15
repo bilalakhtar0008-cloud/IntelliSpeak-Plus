@@ -3,103 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IntelliSpeak+</title>
+    <title>IntelliSpeak+ HUD</title>
     <link rel="stylesheet" href="../static/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="app-container">
-        <aside class="sidebar">
-            <div class="brand-title">IntelliSpeak <span class="plus">+</span></div>
-            
-            <button class="menu-btn" onclick="openAccountModal()">
-                 My Account
+    <!-- Subtle Futuristic Grid Background -->
+    <div class="hud-grid-bg"></div>
+
+    <div class="hud-wrapper">
+        <!-- TOP TELEMETRY HUD BAR -->
+        <header class="top-hud">
+            <div class="hud-brand">
+                <span class="brand-dot" id="brain-dot"></span>
+                <span class="brand-name">INTELLISPEAK <span class="plus">+</span></span>
+                <span class="hud-tag">HUD v2.0</span>
+            </div>
+
+            <div class="telemetry-pills">
+                <div class="stat-pill">
+                    <span class="stat-label">CPU</span>
+                    <span class="stat-val" id="cpu-stat">--%</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">RAM</span>
+                    <span class="stat-val" id="ram-stat">--%</span>
+                </div>
+                <div class="stat-pill status-pill">
+                    <span class="stat-val" id="app-status">INITIALIZING...</span>
+                </div>
+                <button class="hud-toggle-btn" id="chat-toggle-btn" onclick="toggleChatDrawer()" title="Toggle Comms Log">
+                    💬 Comms
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="workspace">
+            <!-- CENTER 3D NEURAL CORE -->
+            <main class="core-stage">
+                <div class="orb-container">
+                     <img src="../static/images/sparkle_icon.png" alt="IntelliSpeak+ Logo" class="core-logo-img" id="core-logo">
+                     <canvas id="orb-canvas" width="380" height="380"></canvas>
+                </div>
+                <div class="hud-readout">
+                    <div class="state-badge" id="orb-state-badge">STANDBY // SAY "HEY SYSTEM"</div>
+                    <p class="status-text" id="orb-status-text">Neural Core Online & Listening</p>
+                </div>
+
+                <!-- SLEEK HUD COMMAND INPUT BAR -->
+                <div class="command-bar-wrap">
+                    <div class="command-bar">
+                        <span class="cmd-prompt">&gt;_</span>
+                        <input type="text" id="command-input" placeholder="Enter command or ask IntelliSpeak+..." autocomplete="off" onkeydown="handleCommandKey(event)">
+                        <button id="send-btn" class="cmd-send-btn" onclick="sendTextCommand()">EXECUTE</button>
+                    </div>
+                </div>
+            </main>
+
+            <!-- COLLAPSIBLE RIGHT HUD COMMS DRAWER -->
+            <aside class="chat-drawer" id="chat-drawer">
+                <div class="chat-header">
+                    <span>LIVE COMMS LOG</span>
+                    <button class="mini-clear-btn" onclick="startNewChat()" title="Save & Clear Session">New +</button>
+                </div>
+                
+                <div class="chat-log" id="chat-box">
+                    <div class="msg ai">
+                        <span class="icon"><img src="../static/images/sparkle_icon.png" class="small-icon-img" onerror="this.style.display='none'"></span>
+                        <div class="text-bubble">Systems calibrated. Awaiting your voice or text directive.</div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- FLOATING BOTTOM GLASSMORPHIC DOCK -->
+        <nav class="floating-dock">
+            <button class="dock-item" onclick="startNewChat()">
+                <span class="dock-icon">✨</span>
+                <span class="dock-label">New Chat</span>
             </button>
-            <button class="menu-btn security-btn" onclick="openSecurityModal()">
-                 Security Logs
+            <div class="dock-divider"></div>
+            <button class="dock-item" onclick="triggerMacro('coding')">
+                <span class="dock-icon">💻</span>
+                <span class="dock-label">Code Mode</span>
             </button>
-
-            <div class="macro-section">
-                <div class="macro-title"> Quick Triggers</div>
-                <div class="macro-buttons">
-                    <button class="macro-btn" onclick="triggerMacro('coding')">💻 Code</button>
-                    <button class="macro-btn" onclick="triggerMacro('study')">📚 Study</button>
-                </div>
-            </div>
-
-            <div class="history-section">
-                <div class="history-title"> Recent Commands</div>
-                <div id="history-log"></div>
-            </div>
-        </aside>
-
-        <main class="main-content">
-            <header class="top-stats">
-                <span id="cpu-stat">CPU: --%</span>
-                <span id="ram-stat">RAM: --%</span>
-                <span id="app-status">Checking Brain...</span>
-            </header>
-
-            <div class="center-visual">
-                <div class="logo-circle">
-                    <img src="../static/images/sparkle_icon.png" alt="Logo" class="main-logo-img">
-                </div>
-                <p class="status-text">System Online & Ready</p>
-            </div>
-        </main>
-
-        <aside class="chat-sidebar">
-            <div class="chat-header">Live Conversation Log</div>
-            
-            <div class="chat-log" id="chat-box">
-                <div class="msg ai">
-                    <span class="icon"><img src="../static/images/sparkle_icon.png" class="small-icon-img"></span>
-                    <div class="text-bubble">Hello, I am IntelliSpeak+. Awaiting your voice command...</div>
-                </div>
-            </div>
-        </aside>
+            <button class="dock-item" onclick="triggerMacro('study')">
+                <span class="dock-icon">📚</span>
+                <span class="dock-label">Study Mode</span>
+            </button>
+            <div class="dock-divider"></div>
+            <button class="dock-item" onclick="openHistoryModal()">
+                <span class="dock-icon">🕒</span>
+                <span class="dock-label">History</span>
+            </button>
+            <button class="dock-item danger-dock" onclick="openSecurityModal()">
+                <span class="dock-icon">🛡️</span>
+                <span class="dock-label">Firewall</span>
+            </button>
+            <button class="dock-item" onclick="openAccountModal()">
+                <span class="dock-icon">⚙️</span>
+                <span class="dock-label">System</span>
+            </button>
+        </nav>
     </div>
 
-    <!-- ACCOUNT MODAL -->
+    <!-- ACCOUNT & API MODAL -->
     <div id="account-modal" class="modal">
         <div class="modal-content classic-modal">
             <span class="close-btn" onclick="closeAccountModal()">&times;</span>
-            <h2 class="modal-title">Account Overview</h2>
+            <h2 class="modal-title">System & Account Configuration</h2>
             
             <div class="info-card">
                 <div class="info-row">
-                    <span class="info-label">USER EMAIL</span>
+                    <span class="info-label">USER IDENTITY</span>
                     <span id="user-email" class="info-value">Loading...</span>
                 </div>
                 <div class="info-row">
-                    <span class="info-label">LAST LOGIN</span>
+                    <span class="info-label">ACTIVE NODE</span>
                     <span id="last-login" class="info-value">Loading...</span>
                 </div>
             </div>
 
             <div class="settings-group">
-                <label class="classic-label">API Configuration</label>
+                <label class="classic-label">Gemini Brain API Key</label>
                 <div class="flex-row">
-                    <input type="password" id="api-key-input" class="classic-input" placeholder="Enter Gemini Key">
+                    <input type="password" id="api-key-input" class="classic-input" placeholder="Paste new Gemini API Key...">
                     <button class="action-btn classic-btn" onclick="updateAPIKey()">Update</button>
                 </div>
             </div>
 
             <div class="settings-group permissions">
-                <label class="classic-label">System Permissions</label>
-                <div class="perm-row"><span class="indicator active"></span> Microphone Access</div>
-                <div class="perm-row"><span class="indicator active"></span> Local System Control</div>
+                <label class="classic-label">Active Subsystems</label>
+                <div class="perm-row"><span class="indicator active"></span> Acoustic Wake-Word Engine</div>
+                <div class="perm-row"><span class="indicator active"></span> Local OS & Vision Control</div>
             </div>
 
             <button class="danger-btn outline-btn" onclick="logoutApp()">Terminate Session</button>
         </div>
     </div>
 
-    <!-- SECURITY MODAL (Separate Modal) -->
+    <!-- SECURITY FIREWALL MODAL -->
     <div id="security-modal" class="modal">
-        <div class="modal-content classic-modal" style="width: 550px;">
+        <div class="modal-content classic-modal" style="width: 560px;">
             <span class="close-btn" onclick="closeSecurityModal()">&times;</span>
-            <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: #330000;">Firewall Interception Log</h2>
+            <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: rgba(255, 74, 74, 0.25);">Firewall Interception Log</h2>
             
             <div class="log-container">
                 <div class="log-entry">
@@ -119,7 +167,18 @@
                 </div>
             </div>
             
-            <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Log Data (.CSV)</button>
+            <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Audit Data (.CSV)</button>
+        </div>
+    </div>
+
+    <!-- SESSION HISTORY MODAL -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content classic-modal" style="width: 520px;">
+            <span class="close-btn" onclick="closeHistoryModal()">&times;</span>
+            <h2 class="modal-title">Archived Neural Sessions</h2>
+            <div class="log-container" id="history-log">
+                <div class="sub-text">Loading past sessions...</div>
+            </div>
         </div>
     </div>
     
