@@ -6,14 +6,14 @@ from dotenv import load_dotenv
 import io 
 
 # --- PATH SETUP ---
-current_dir = os.path.dirname(os.path.abspath(__file__))
-BASE_DIR = os.path.abspath(os.path.join(current_dir, '..', '..')) 
+BASE_DIR = tools.BASE_DIR
 env_path = os.path.join(BASE_DIR, ".env")
 
 # Force load the .env file from the root
 load_dotenv(env_path, override=True)
 
 # Global Session
+ai_model = None
 chat_session = None
 live_chat_log = [] # This will store the entire conversation history for context and debugging.
 
@@ -32,7 +32,7 @@ def pre_llm_firewall(user_text):
     return False
 
 def initialize_ai():
-    global chat_session
+    global ai_model, chat_session
     
     # Read Key from Environment Variable
     api_key = os.getenv("GEMINI_API_KEY")
@@ -72,8 +72,8 @@ def initialize_ai():
         else:
             print(">> WARNING: system_prompt.txt not found in config folder!")
         # Using Gemini 2.5 Flash
-        model = genai.GenerativeModel(model_name='gemini-2.5-flash', tools=tools_list , system_instruction=sys_prompt if sys_prompt else None)
-        chat_session = model.start_chat(enable_automatic_function_calling=True)
+        ai_model = genai.GenerativeModel(model_name='gemini-2.5-flash', tools=tools_list , system_instruction=sys_prompt if sys_prompt else None)
+        chat_session = ai_model.start_chat(enable_automatic_function_calling=True)
         print("--- AI SYSTEM ONLINE ---")
         return True 
     except Exception as e:
@@ -81,12 +81,23 @@ def initialize_ai():
         return False
 
 
+def reset_chat():
+    """Clears the live chat log and resets the Gemini conversation session."""
+    global chat_session
+    live_chat_log.clear()
+    if ai_model is not None:
+        chat_session = ai_model.start_chat(enable_automatic_function_calling=True)
+
+
 def ask_brain(user_text):
     global chat_session
     # Pre-LLM Firewall Check
     if pre_llm_firewall(user_text):
         print(f"🔥 FIREWALL BLOCKED: Malicious command intercepted -> {user_text}")
+        tools.log_firewall_event("BLOCKED", f'Pre-LLM Firewall: "{user_text}"')
         return "Command blocked by system firewall due to security reasons."
+    
+    tools.log_firewall_event("CLEARED", f'Prompt Cleared: "{user_text[:80]}"')
     
     if not chat_session:
         if not initialize_ai():

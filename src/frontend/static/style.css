@@ -626,6 +626,17 @@ body {
     margin-bottom: 10px;
 }
 
+.startup-row {
+    justify-content: space-between;
+}
+
+.sub-text {
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    text-align: center;
+    padding: 12px 0;
+}
+
 .indicator {
     width: 7px;
     height: 7px;

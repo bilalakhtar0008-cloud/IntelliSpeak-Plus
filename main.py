@@ -15,7 +15,8 @@ load_dotenv()
 
 # Import your modules
 from src.backend import core_engine
-from src.backend import audio_io 
+from src.backend import audio_io
+from src.backend import tools
 
 # Redirect print to nothing if running as EXE to prevent crashes
 if getattr(sys, 'frozen', False):
@@ -35,13 +36,13 @@ def resource_path(relative_path):
 main_window = None # <--- Add this global variable
 
 # --- CONFIGURATION PATHS ---
-CONFIG_FOLDER = "config"
-ENV_FILE = ".env"
+CONFIG_FOLDER = os.path.join(tools.BASE_DIR, "config")
+ENV_FILE = os.path.join(tools.BASE_DIR, ".env")
 CONTACTS_FILE = os.path.join(CONFIG_FOLDER, "contacts.json")
 
 # --- GLOBAL VARIABLES ---
-HISTORY_FILE = os.path.join(core_engine.BASE_DIR, 'config', 'history.json')
-current_chat_log = []     # Stores the current conversation
+HISTORY_FILE = os.path.join(CONFIG_FOLDER, "history.json")
+current_chat_log = []     # Retained for compatibility; synced with core_engine.live_chat_log
 current_session_type = "text" # Tracks if it's a Voice or Text chat (Default: text)
 
 # --- FLASK SERVER (The Brain) ---
@@ -66,7 +67,7 @@ def process():
     user_input = data.get('command')
     input_mode = data.get('mode', 'text') 
     
-    if len(current_chat_log) == 0:
+    if len(core_engine.live_chat_log) == 0:
         current_session_type = input_mode
 
     # 1. Log User Message (sync with live UI log)
@@ -93,35 +94,40 @@ def process():
 @app.route('/new_chat', methods=['POST'])
 def new_chat():
     global current_chat_log, current_session_type
-    
-    if len(current_chat_log) > 0:
+
+    messages_to_archive = list(core_engine.live_chat_log)
+    if len(messages_to_archive) > 0:
         history_data = []
-        
+
         if os.path.exists(HISTORY_FILE):
-            with open(HISTORY_FILE, 'r') as f:
-                try: history_data = json.load(f)
-                except: history_data = []
-        
+            with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+                try:
+                    history_data = json.load(f)
+                except Exception:
+                    history_data = []
+
         title = "New Conversation"
-        for msg in current_chat_log:
-            if msg['sender'] == 'user':
-                title = msg['text'][:20] + "..."
+        for msg in messages_to_archive:
+            if msg.get('sender') == 'user' and msg.get('text'):
+                raw_text = msg['text']
+                title = raw_text[:20] + ("..." if len(raw_text) > 20 else "")
                 break
-        
+
         new_entry = {
             "title": title,
             "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "type": current_session_type,
-            "messages": current_chat_log
+            "messages": messages_to_archive
         }
-        
+
         history_data.append(new_entry)
-        
-        with open(HISTORY_FILE, 'w') as f:
+        os.makedirs(os.path.dirname(HISTORY_FILE), exist_ok=True)
+        with open(HISTORY_FILE, 'w', encoding='utf-8') as f:
             json.dump(history_data, f, indent=4)
-            
+
     current_chat_log = []
-    current_session_type = "text" 
+    current_session_type = "text"
+    core_engine.reset_chat()
     return jsonify({"status": "success"})
 
 
@@ -201,9 +207,41 @@ def system_stats():
     return jsonify({"cpu": cpu, "ram": ram, "status": brain_state})
 
 
+@app.route('/get_firewall_logs', methods=['GET'])
+def get_firewall_logs_route():
+    return jsonify(tools.get_firewall_logs())
+
+
+@app.route('/export_firewall_logs', methods=['POST'])
+def export_firewall_logs_route():
+    try:
+        export_path, count = tools.export_firewall_logs_csv()
+        return jsonify({"status": "success", "path": export_path, "count": count})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route('/startup_status', methods=['GET'])
+def startup_status():
+    return jsonify({"enabled": is_startup_enabled()})
+
+
+@app.route('/toggle_startup', methods=['POST'])
+def toggle_startup_route():
+    try:
+        if is_startup_enabled():
+            remove_from_startup()
+            return jsonify({"status": "success", "enabled": False})
+        add_to_startup()
+        return jsonify({"status": "success", "enabled": True})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
 # --- ROUTE 6: LOGOUT ---
-@app.route('/logout')
+@app.route('/logout', methods=['GET', 'POST'])
 def logout():
+    threading.Timer(0.5, lambda: os._exit(0)).start()
     return jsonify({"status": "logged_out"})
 def run_server():
     app.run(port=5000, use_reloader=False)
@@ -232,24 +270,45 @@ def open_window():
     webview.start()
 
 # --- 3. AUTO-STARTUP LOGIC ---
+def get_startup_shortcut_path():
+    roaming = os.getenv('APPDATA', '')
+    startup_folder = os.path.join(roaming, r'Microsoft\Windows\Start Menu\Programs\Startup')
+    return os.path.join(startup_folder, "IntelliSpeak.lnk")
+
+def is_startup_enabled():
+    return os.path.exists(get_startup_shortcut_path())
+
 def add_to_startup():
     """Adds the app to Windows Startup folder."""
-    import winshell
     from win32com.client import Dispatch
-    
-    roaming = os.getenv('APPDATA')
-    startup_folder = os.path.join(roaming, r'Microsoft\Windows\Start Menu\Programs\Startup')
-    shortcut_path = os.path.join(startup_folder, "IntelliSpeak.lnk")
-    
+
+    shortcut_path = get_startup_shortcut_path()
+    os.makedirs(os.path.dirname(shortcut_path), exist_ok=True)
+
     if not os.path.exists(shortcut_path):
-        target_path = sys.executable if getattr(sys, 'frozen', False) else os.path.abspath(__file__)
         shell = Dispatch('WScript.Shell')
         shortcut = shell.CreateShortCut(shortcut_path)
-        shortcut.Targetpath = target_path
-        shortcut.WorkingDirectory = os.path.dirname(target_path)
-        shortcut.IconLocation = target_path
+        if getattr(sys, 'frozen', False):
+            shortcut.Targetpath = sys.executable
+            shortcut.WorkingDirectory = os.path.dirname(sys.executable)
+            shortcut.IconLocation = sys.executable
+        else:
+            script_path = os.path.abspath(__file__)
+            shortcut.Targetpath = sys.executable
+            shortcut.Arguments = f'"{script_path}"'
+            shortcut.WorkingDirectory = os.path.dirname(script_path)
+            icon_file = os.path.join(tools.BASE_DIR, "assets", "icons", "app_icon.ico")
+            if os.path.exists(icon_file):
+                shortcut.IconLocation = icon_file
         shortcut.save()
         print(">> Added to Windows Startup")
+
+def remove_from_startup():
+    """Removes the app shortcut from Windows Startup folder."""
+    shortcut_path = get_startup_shortcut_path()
+    if os.path.exists(shortcut_path):
+        os.remove(shortcut_path)
+        print(">> Removed from Windows Startup")
         
 # --- SYSTEM TRAY LOGIC ---
 def quit_app(icon, item):
@@ -295,7 +354,7 @@ if __name__ == "__main__":
     if success:
         print(" Brain Initialized Successfully!")
     else:
-        print(" WARNING: Brain failed to start. Check API Key in config/config.json")
+        print(" WARNING: Brain failed to start. Check GEMINI_API_KEY in .env")
 
     # 3. Start Microphone Listener (Ears)
     t2 = threading.Thread(target=audio_io.listen_for_wake_word)

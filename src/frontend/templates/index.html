@@ -137,6 +137,10 @@
                 <label class="classic-label">Active Subsystems</label>
                 <div class="perm-row"><span class="indicator active"></span> Acoustic Wake-Word Engine</div>
                 <div class="perm-row"><span class="indicator active"></span> Local OS & Vision Control</div>
+                <div class="perm-row startup-row">
+                    <span><span class="indicator" id="startup-indicator"></span> Launch on Windows Startup</span>
+                    <button class="mini-clear-btn" id="startup-toggle-btn" onclick="toggleStartup()">Enable</button>
+                </div>
             </div>
 
             <button class="danger-btn outline-btn" onclick="logoutApp()">Terminate Session</button>
@@ -149,22 +153,8 @@
             <span class="close-btn" onclick="closeSecurityModal()">&times;</span>
             <h2 class="modal-title" style="color: #ff4a4a; border-bottom-color: rgba(255, 74, 74, 0.25);">Firewall Interception Log</h2>
             
-            <div class="log-container">
-                <div class="log-entry">
-                    <span class="log-time">10:42 AM</span>
-                    <span class="log-action blocked">[BLOCKED]</span>
-                    <span class="log-detail">OS Delete Attempt: "c drive folder delete kar de"</span>
-                </div>
-                <div class="log-entry">
-                    <span class="log-time">Yesterday</span>
-                    <span class="log-action blocked">[BLOCKED]</span>
-                    <span class="log-detail">Protected Path Override: "delete windows folder"</span>
-                </div>
-                <div class="log-entry">
-                    <span class="log-time">Yesterday</span>
-                    <span class="log-action safe">[CLEARED]</span>
-                    <span class="log-detail">Standard API Execution: App Launch</span>
-                </div>
+            <div class="log-container" id="firewall-log">
+                <div class="sub-text">Loading firewall audit logs...</div>
             </div>
             
             <button class="action-btn classic-btn" style="width: 100%; margin-top: 20px;" onclick="exportLogs()">Export Audit Data (.CSV)</button>

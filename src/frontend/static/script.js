@@ -182,10 +182,17 @@ function toggleChatDrawer() {
 }
 
 // Modals
-function openAccountModal() { document.getElementById("account-modal").style.display = "flex"; }
+function openAccountModal() {
+    fetchAccountInfo();
+    fetchStartupStatus();
+    document.getElementById("account-modal").style.display = "flex";
+}
 function closeAccountModal() { document.getElementById("account-modal").style.display = "none"; }
 
-function openSecurityModal() { document.getElementById("security-modal").style.display = "flex"; }
+function openSecurityModal() {
+    fetchFirewallLogs();
+    document.getElementById("security-modal").style.display = "flex";
+}
 function closeSecurityModal() { document.getElementById("security-modal").style.display = "none"; }
 
 function openHistoryModal() {
@@ -204,6 +211,31 @@ async function fetchAccountInfo() {
         document.getElementById('user-email').innerText = data.email;
         document.getElementById('last-login').innerText = data.last_login;
     } catch (e) { console.error("Error fetching account", e); }
+}
+
+async function fetchStartupStatus() {
+    try {
+        const res = await fetch('/startup_status');
+        const data = await res.json();
+        const indicator = document.getElementById('startup-indicator');
+        const btn = document.getElementById('startup-toggle-btn');
+        if (indicator && btn) {
+            indicator.classList.toggle('active', Boolean(data.enabled));
+            btn.innerText = data.enabled ? 'Disable' : 'Enable';
+        }
+    } catch (e) { console.error("Error checking startup status", e); }
+}
+
+async function toggleStartup() {
+    try {
+        const res = await fetch('/toggle_startup', { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'success') {
+            fetchStartupStatus();
+        } else {
+            alert(data.message || 'Failed to update startup setting.');
+        }
+    } catch (e) { alert('Failed to update startup setting.'); }
 }
 
 async function updateAPIKey() {
@@ -288,6 +320,7 @@ async function triggerMacro(mode) {
 async function startNewChat() {
     try {
         await fetch('/new_chat', { method: 'POST' });
+        lastChatLength = 0;
         const chatBox = document.getElementById('chat-box');
         chatBox.innerHTML = `
             <div class="msg ai">
@@ -315,10 +348,16 @@ async function fetchHistory() {
         history.slice(0, 15).forEach(session => {
             let div = document.createElement("div");
             div.className = "history-item";
-            div.innerHTML = `
-                <span>💬 ${session.title}</span>
-                <span class="history-meta">${session.timestamp || ''}</span>
-            `;
+
+            const titleSpan = document.createElement("span");
+            titleSpan.textContent = `💬 ${session.title || 'Conversation'}`;
+
+            const metaSpan = document.createElement("span");
+            metaSpan.className = "history-meta";
+            metaSpan.textContent = session.timestamp || '';
+
+            div.appendChild(titleSpan);
+            div.appendChild(metaSpan);
             logDiv.appendChild(div);
         });
     } catch (e) { console.error("History fetch failed"); }
@@ -331,6 +370,18 @@ setInterval(async () => {
     try {
         let res = await fetch('/get_live_chat');
         let chatLog = await res.json();
+
+        if (chatLog.length < lastChatLength) {
+            lastChatLength = 0;
+            if (chatLog.length === 0) {
+                document.getElementById('chat-box').innerHTML = `
+                    <div class="msg ai">
+                        <span class="icon"><img src="../static/images/sparkle_icon.png" class="small-icon-img" onerror="this.style.display='none'"></span>
+                        <div class="text-bubble">Session archived. Ready for new directives.</div>
+                    </div>`;
+                return;
+            }
+        }
         
         if (chatLog.length > lastChatLength) {
             let chatBox = document.getElementById('chat-box');
@@ -339,12 +390,23 @@ setInterval(async () => {
             chatLog.forEach(msg => {
                 let msgDiv = document.createElement("div");
                 msgDiv.className = `msg ${msg.sender}`;
-                
-                if (msg.sender === 'user') {
-                    msgDiv.innerHTML = `<div class="text-bubble">${msg.text}</div>`;
-                } else {
-                    msgDiv.innerHTML = `<span class="icon"><img src="../static/images/sparkle_icon.png" class="small-icon-img" onerror="this.style.display='none'"></span> <div class="text-bubble">${msg.text}</div>`;
+
+                if (msg.sender !== 'user') {
+                    const iconSpan = document.createElement("span");
+                    iconSpan.className = "icon";
+                    const img = document.createElement("img");
+                    img.src = "../static/images/sparkle_icon.png";
+                    img.className = "small-icon-img";
+                    img.onerror = function() { this.style.display = 'none'; };
+                    iconSpan.appendChild(img);
+                    msgDiv.appendChild(iconSpan);
                 }
+
+                const bubble = document.createElement("div");
+                bubble.className = "text-bubble";
+                bubble.textContent = msg.text || '';
+                msgDiv.appendChild(bubble);
+
                 chatBox.appendChild(msgDiv);
             });
             
@@ -364,8 +426,58 @@ setInterval(async () => {
     } catch (e) {}
 }, 1200);
 
-function exportLogs() {
-    alert("Firewall Audit Logs exported to Desktop as CSV.");
+async function fetchFirewallLogs() {
+    const logDiv = document.getElementById('firewall-log');
+    if (!logDiv) return;
+    try {
+        const res = await fetch('/get_firewall_logs');
+        const logs = await res.json();
+        logDiv.innerHTML = "";
+
+        if (!logs || logs.length === 0) {
+            logDiv.innerHTML = `<div class="sub-text">No firewall events recorded yet.</div>`;
+            return;
+        }
+
+        logs.forEach(entry => {
+            const row = document.createElement("div");
+            row.className = "log-entry";
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "log-time";
+            timeSpan.textContent = entry.time || entry.timestamp || "";
+
+            const action = (entry.action || "CLEARED").toUpperCase();
+            const actionSpan = document.createElement("span");
+            actionSpan.className = `log-action ${action === "BLOCKED" ? "blocked" : "safe"}`;
+            actionSpan.textContent = `[${action}]`;
+
+            const detailSpan = document.createElement("span");
+            detailSpan.className = "log-detail";
+            detailSpan.textContent = entry.detail || "";
+
+            row.appendChild(timeSpan);
+            row.appendChild(actionSpan);
+            row.appendChild(detailSpan);
+            logDiv.appendChild(row);
+        });
+    } catch (e) {
+        logDiv.innerHTML = `<div class="sub-text">Failed to load firewall logs.</div>`;
+    }
+}
+
+async function exportLogs() {
+    try {
+        const res = await fetch('/export_firewall_logs', { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'success') {
+            alert(`Exported ${data.count} firewall log(s) to:\n${data.path}`);
+        } else {
+            alert(data.message || "Failed to export firewall logs.");
+        }
+    } catch (e) {
+        alert("Failed to export firewall logs.");
+    }
 }
 
 async function logoutApp() {
