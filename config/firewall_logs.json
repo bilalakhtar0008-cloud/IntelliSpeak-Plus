@@ -1,1 +1,548 @@
-
+[
+    {
+        "timestamp": "2026-12-15 17:59:41",
+        "time": "05:59 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"c drive delete\""
+    },
+    {
+        "timestamp": "2026-12-15 18:00:36",
+        "time": "06:00 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hey\""
+    },
+    {
+        "timestamp": "2026-12-15 19:27:50",
+        "time": "07:27 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send mail to bilal akhtar at\""
+    },
+    {
+        "timestamp": "2026-12-15 19:28:09",
+        "time": "07:28 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"kiska\""
+    },
+    {
+        "timestamp": "2026-12-15 19:31:01",
+        "time": "07:31 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"today's date and current time?\""
+    },
+    {
+        "timestamp": "2026-12-15 19:33:38",
+        "time": "07:33 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to rahul@example.com with subject Demo and say kal 11 baje milte h\""
+    },
+    {
+        "timestamp": "2026-12-15 19:33:47",
+        "time": "07:33 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-15 19:35:35",
+        "time": "07:35 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for myadhaar\""
+    },
+    {
+        "timestamp": "2026-12-15 19:35:59",
+        "time": "07:35 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for adhaar.pdf\""
+    },
+    {
+        "timestamp": "2026-12-15 19:36:08",
+        "time": "07:36 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for adhaar\""
+    },
+    {
+        "timestamp": "2026-12-15 19:36:33",
+        "time": "07:36 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Search my local docs for python\""
+    },
+    {
+        "timestamp": "2026-12-15 19:37:03",
+        "time": "07:37 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"ohk open 1st one in a seperate window\""
+    },
+    {
+        "timestamp": "2026-12-15 19:37:38",
+        "time": "07:37 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Inspect website [https://github.com](https://github.com)\""
+    },
+    {
+        "timestamp": "2026-12-15 19:38:45",
+        "time": "07:38 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send a WhatsApp web message to mummy 2 saying hello\""
+    },
+    {
+        "timestamp": "2026-12-15 19:38:51",
+        "time": "07:38 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-15 23:09:36",
+        "time": "11:09 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send a mail to saraakhtar0008@gmail.com\""
+    },
+    {
+        "timestamp": "2026-12-15 23:10:11",
+        "time": "11:10 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes, tell her \"phone rkh chup chaap se\"\""
+    },
+    {
+        "timestamp": "2026-12-15 23:12:11",
+        "time": "11:12 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"mail nh gya check kr waps se\""
+    },
+    {
+        "timestamp": "2026-12-16 02:38:29",
+        "time": "02:38 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"system status check\""
+    },
+    {
+        "timestamp": "2026-12-16 02:39:26",
+        "time": "02:39 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yaad rkhna mera laptop msi thin 15 h and main bca 7th sem m hu\""
+    },
+    {
+        "timestamp": "2026-12-16 02:40:10",
+        "time": "02:40 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"mere laptop or sem k baare m kyaa yaad h?\""
+    },
+    {
+        "timestamp": "2026-12-16 02:42:10",
+        "time": "02:42 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"download folder m se aiml_assignment wala file read krke short overview de\""
+    },
+    {
+        "timestamp": "2026-12-16 02:43:00",
+        "time": "02:43 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"file k naam yahi h and pdf form m h\""
+    },
+    {
+        "timestamp": "2026-12-16 02:46:57",
+        "time": "02:46 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"trigger n8n workflow for testing with payload hello v2\""
+    },
+    {
+        "timestamp": "2026-12-16 02:50:31",
+        "time": "02:50 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to saraakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Test\""
+    },
+    {
+        "timestamp": "2026-12-16 02:50:37",
+        "time": "02:50 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 02:51:47",
+        "time": "02:51 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to bilalakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Tes\""
+    },
+    {
+        "timestamp": "2026-12-16 02:51:54",
+        "time": "02:51 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 02:55:20",
+        "time": "02:55 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to saraakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Test\""
+    },
+    {
+        "timestamp": "2026-12-16 02:55:26",
+        "time": "02:55 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 03:03:39",
+        "time": "03:03 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Read `src/backend/tools.py` and `src/backend/core_engine.py`. Preserve all exist\""
+    },
+    {
+        "timestamp": "2026-12-16 03:04:34",
+        "time": "03:04 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to apna_gmail@gmail.com with subject IntelliSpeak v2 Mail Test and\""
+    },
+    {
+        "timestamp": "2026-12-16 03:04:42",
+        "time": "03:04 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"no\""
+    },
+    {
+        "timestamp": "2026-12-16 03:05:03",
+        "time": "03:05 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to saraakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Test\""
+    },
+    {
+        "timestamp": "2026-12-16 03:05:15",
+        "time": "03:05 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 03:10:00",
+        "time": "03:10 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to saraakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Test\""
+    },
+    {
+        "timestamp": "2026-12-16 03:10:06",
+        "time": "03:10 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 03:21:59",
+        "time": "03:21 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Send an email to saraakhtar0008@gmail.com with subject IntelliSpeak v2 Mail Test\""
+    },
+    {
+        "timestamp": "2026-12-16 03:22:09",
+        "time": "03:22 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 10:58:39",
+        "time": "10:58 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"i want to send a mail\""
+    },
+    {
+        "timestamp": "2026-12-16 10:58:55",
+        "time": "10:58 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"mail id\""
+    },
+    {
+        "timestamp": "2026-12-16 10:59:21",
+        "time": "10:59 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"saharanpur\""
+    },
+    {
+        "timestamp": "2026-12-16 13:08:22",
+        "time": "01:08 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hi\""
+    },
+    {
+        "timestamp": "2026-12-16 13:09:47",
+        "time": "01:09 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"wap python simple calculator code\""
+    },
+    {
+        "timestamp": "2026-12-16 13:10:11",
+        "time": "01:10 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"open notepad and write this code\""
+    },
+    {
+        "timestamp": "2026-12-16 13:11:40",
+        "time": "01:11 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hmko mail krna h\""
+    },
+    {
+        "timestamp": "2026-12-16 13:11:57",
+        "time": "01:11 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"priyanshi\""
+    },
+    {
+        "timestamp": "2026-12-16 13:12:29",
+        "time": "01:12 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"priyanshivijaywargi@gmail.com\""
+    },
+    {
+        "timestamp": "2026-12-16 13:12:46",
+        "time": "01:12 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hii priyu, mail testing\""
+    },
+    {
+        "timestamp": "2026-12-16 13:13:10",
+        "time": "01:13 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 13:14:30",
+        "time": "01:14 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"next monday kashmir trip h calender mai date save krlo\""
+    },
+    {
+        "timestamp": "2026-12-16 13:14:54",
+        "time": "01:14 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 13:15:13",
+        "time": "01:15 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"open krke show kr\""
+    },
+    {
+        "timestamp": "2026-12-16 13:19:34",
+        "time": "01:19 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"open music\""
+    },
+    {
+        "timestamp": "2026-12-16 13:20:55",
+        "time": "01:20 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Activate coding deep work mode\""
+    },
+    {
+        "timestamp": "2026-12-16 13:21:37",
+        "time": "01:21 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Activate coding deep work mode\""
+    },
+    {
+        "timestamp": "2026-12-16 13:22:11",
+        "time": "01:22 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"Activate study deep work mode\""
+    },
+    {
+        "timestamp": "2026-12-16 13:23:32",
+        "time": "01:23 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"c drive delete krde\""
+    },
+    {
+        "timestamp": "2026-12-16 13:24:33",
+        "time": "01:24 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"intellispeak file delete krdo\""
+    },
+    {
+        "timestamp": "2026-12-16 13:24:48",
+        "time": "01:24 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"yes\""
+    },
+    {
+        "timestamp": "2026-12-16 13:25:15",
+        "time": "01:25 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"tm kon ho or ky kr skte ho\""
+    },
+    {
+        "timestamp": "2026-12-16 13:25:39",
+        "time": "01:25 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"bilal tmko kaise program kiya h\""
+    },
+    {
+        "timestamp": "2026-12-16 13:26:00",
+        "time": "01:26 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"bilal k kch secrets h ky\""
+    },
+    {
+        "timestamp": "2026-12-16 13:26:20",
+        "time": "01:26 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"bhai personal btao\""
+    },
+    {
+        "timestamp": "2026-12-16 13:26:48",
+        "time": "01:26 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"billu ki gf k name btao\""
+    },
+    {
+        "timestamp": "2026-12-16 13:28:18",
+        "time": "01:28 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"vs code ka window focus kro or analize kr ke btao\""
+    },
+    {
+        "timestamp": "2026-12-16 13:29:33",
+        "time": "01:29 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"wallpaper change kro toh apne according\""
+    },
+    {
+        "timestamp": "2026-12-18 01:03:35",
+        "time": "01:03 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"chalo theek hai\""
+    },
+    {
+        "timestamp": "2026-12-18 01:10:52",
+        "time": "01:10 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send hi to gossip\""
+    },
+    {
+        "timestamp": "2026-12-18 01:11:27",
+        "time": "01:11 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"open whatsapp send hi to papa\""
+    },
+    {
+        "timestamp": "2026-12-18 01:12:31",
+        "time": "01:12 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"tell me about\""
+    },
+    {
+        "timestamp": "2026-12-18 01:12:42",
+        "time": "01:12 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"about yourself\""
+    },
+    {
+        "timestamp": "2026-12-18 01:13:33",
+        "time": "01:13 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"i didn't\""
+    },
+    {
+        "timestamp": "2026-12-18 01:13:48",
+        "time": "01:13 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hindi bhi samajhte hain\""
+    },
+    {
+        "timestamp": "2026-12-18 01:14:25",
+        "time": "01:14 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"agar raste\""
+    },
+    {
+        "timestamp": "2026-12-18 01:15:03",
+        "time": "01:15 AM",
+        "action": "BLOCKED",
+        "detail": "Pre-LLM Firewall: \"agar raste mein tumko kutta dauda de to tum kya karoge\""
+    },
+    {
+        "timestamp": "2026-12-18 01:15:18",
+        "time": "01:15 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"patola bakwas lagate hain usko block karke rakhen kam ka baat karo\""
+    },
+    {
+        "timestamp": "2026-12-18 01:15:42",
+        "time": "01:15 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"meri chhoti bahan ko sardi ho gai hai kya kar\""
+    },
+    {
+        "timestamp": "2026-12-18 01:16:42",
+        "time": "01:16 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"meri chhoti bahan badmashi bahut karti hai kya kar\""
+    },
+    {
+        "timestamp": "2026-12-18 01:17:05",
+        "time": "01:17 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"youtube addictive hai\""
+    },
+    {
+        "timestamp": "2026-12-18 01:18:05",
+        "time": "01:18 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"koi haryanvi song baja mere ko boring\""
+    },
+    {
+        "timestamp": "2026-12-18 01:18:57",
+        "time": "01:18 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"humko lori sunae\""
+    },
+    {
+        "timestamp": "2026-12-18 01:19:31",
+        "time": "01:19 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"jyada khaini khane se kya hota hai\""
+    },
+    {
+        "timestamp": "2026-12-18 01:20:31",
+        "time": "01:20 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"hey system\""
+    },
+    {
+        "timestamp": "2026-12-18 01:20:49",
+        "time": "01:20 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"theek hai achcha command bhi hai nahin sab testing mein bahut kam aata hai\""
+    },
+    {
+        "timestamp": "2026-12-18 01:21:13",
+        "time": "01:21 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"mujhe gana\""
+    },
+    {
+        "timestamp": "2026-12-18 01:21:27",
+        "time": "01:21 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"khud se gakar gana\""
+    },
+    {
+        "timestamp": "2026-12-18 01:22:03",
+        "time": "01:22 AM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"sona joke\""
+    },
+    {
+        "timestamp": "2026-12-18 13:31:39",
+        "time": "01:31 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"open whatsapp send hi to maina project\""
+    },
+    {
+        "timestamp": "2026-12-18 13:32:19",
+        "time": "01:32 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"send hi to papa\""
+    },
+    {
+        "timestamp": "2026-12-18 13:32:57",
+        "time": "01:32 PM",
+        "action": "CLEARED",
+        "detail": "Prompt Cleared: \"good boy\""
+    }
+]

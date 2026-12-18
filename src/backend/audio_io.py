@@ -1,66 +1,172 @@
 import speech_recognition as sr
 import os
+import io
+import re
+import time
+import queue
+import threading
 import asyncio
-import tempfile
 import pygame
 import edge_tts
 from src.backend import core_engine
 
-# Initialize Pygame mixer for audio playback
-pygame.mixer.init()
+_SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?।])\s+')
+_MARKDOWN_STRIP_RE = re.compile(r'[*#`]+')
+_tts_state_lock = threading.Lock()
+_active_stop_event = None
+is_speaking = False
 
 
-def _play_audio_file(file_path: str):
-    """Unloads prior audio, plays file_path completely via pygame.mixer, and deletes it."""
+def stop_speaking():
+    """Interrupts any active TTS synthesis and playback cleanly."""
+    global is_speaking
+    with _tts_state_lock:
+        if _active_stop_event is not None:
+            _active_stop_event.set()
+        is_speaking = False
     try:
+        if pygame.mixer.get_init():
+            pygame.mixer.music.stop()
+            pygame.mixer.music.unload()
+    except Exception:
+        pass
+
+
+def _split_sentences(text: str):
+    """Strips markdown symbols and splits text into speakable sentences."""
+    cleaned = _MARKDOWN_STRIP_RE.sub("", text or "")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if not cleaned:
+        return []
+    return [s.strip() for s in _SENTENCE_SPLIT_RE.split(cleaned) if s.strip()]
+
+
+async def _stream_to_bytesio(sentence: str, voice: str, rate: str, pitch: str, stop_event: threading.Event):
+    """Streams edge-tts MP3 chunks for one sentence into an in-memory BytesIO buffer."""
+    communicate = edge_tts.Communicate(sentence, voice, rate=rate, pitch=pitch)
+    buf = io.BytesIO()
+    async for chunk in communicate.stream():
+        if stop_event.is_set():
+            return None
+        if chunk.get("type") == "audio" and chunk.get("data"):
+            buf.write(chunk["data"])
+    if buf.tell() == 0:
+        raise RuntimeError("Empty audio stream returned by edge-tts")
+    buf.seek(0)
+    return buf
+
+
+def _play_audio_buffer(buf: io.BytesIO, stop_event: threading.Event):
+    """Plays an in-memory MP3 BytesIO buffer via pygame.mixer and cleans up."""
+    try:
+        if not pygame.mixer.get_init() or stop_event.is_set():
+            return
         try:
             pygame.mixer.music.stop()
             pygame.mixer.music.unload()
         except Exception:
             pass
-        pygame.mixer.music.load(file_path)
+        pygame.mixer.music.load(buf, "mp3")
         pygame.mixer.music.play()
         while pygame.mixer.music.get_busy():
-            pygame.time.Clock().tick(10)
+            if stop_event.is_set():
+                pygame.mixer.music.stop()
+                break
+            time.sleep(0.04)
     finally:
         try:
-            pygame.mixer.music.unload()
+            if pygame.mixer.get_init():
+                pygame.mixer.music.unload()
         except Exception:
             pass
         try:
-            os.remove(file_path)
-        except OSError:
+            buf.close()
+        except Exception:
             pass
 
 
-# --- VOICE ENGINE (EDGE TTS) ---
+# --- VOICE ENGINE (PIPELINED IN-MEMORY EDGE TTS) ---
 def speak(text):
+    global _active_stop_event, is_speaking
     print(f"AI: {text}")
-    temp_path = None
-    try:
-        voice = (os.getenv("TTS_VOICE") or "en-IN-PrabhatNeural").strip()
-        rate = (os.getenv("TTS_RATE") or "+0%").strip()
-        pitch = (os.getenv("TTS_PITCH") or "+0Hz").strip()
+    sentences = _split_sentences(text)
+    if not sentences:
+        is_speaking = False
+        return
 
-        fd, temp_path = tempfile.mkstemp(prefix="tts_", suffix=".mp3")
-        os.close(fd)
+    stop_event = threading.Event()
+    with _tts_state_lock:
+        if _active_stop_event is not None:
+            _active_stop_event.set()
+        _active_stop_event = stop_event
+        is_speaking = True
 
-        async def _generate_audio():
-            communicate = edge_tts.Communicate(text, voice, rate=rate, pitch=pitch)
-            await communicate.save(temp_path)
+    voice = (os.getenv("TTS_VOICE") or "en-IN-PrabhatNeural").strip()
+    rate = (os.getenv("TTS_RATE") or "+0%").strip()
+    pitch = (os.getenv("TTS_PITCH") or "+0Hz").strip()
 
-        asyncio.run(_generate_audio())
-        _play_audio_file(temp_path)
-        temp_path = None
+    audio_queue = queue.Queue()
 
-    except Exception as e:
-        if temp_path and os.path.exists(temp_path):
+    def _producer():
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            for sentence in sentences:
+                if stop_event.is_set():
+                    break
+                buf = None
+                try:
+                    buf = loop.run_until_complete(
+                        _stream_to_bytesio(sentence, voice, rate, pitch, stop_event)
+                    )
+                except Exception as err:
+                    print(f"[TTS Warning] Synthesis failed for sentence ({err}), retrying default voice")
+                    try:
+                        buf = loop.run_until_complete(
+                            _stream_to_bytesio(sentence, "en-IN-PrabhatNeural", "+0%", "+0Hz", stop_event)
+                        )
+                    except Exception as fallback_err:
+                        print(f"VOICE ERROR: {fallback_err}")
+                        buf = None
+
+                if buf is not None and not stop_event.is_set():
+                    audio_queue.put(buf)
+        finally:
             try:
-                os.remove(temp_path)
-            except OSError:
+                loop.close()
+            except Exception:
                 pass
+            audio_queue.put(None)
+
+    worker = threading.Thread(target=_producer, daemon=True)
+    worker.start()
+
+    try:
+        if not pygame.mixer.get_init():
+            pygame.mixer.init()
+
+        while True:
+            buf = audio_queue.get()
+            if buf is None:
+                break
+            if stop_event.is_set():
+                try:
+                    buf.close()
+                except Exception:
+                    pass
+                continue
+            _play_audio_buffer(buf, stop_event)
+    except Exception as e:
+        stop_event.set()
         print(f"VOICE ERROR: {e}")
         print("Fallback: Speech failed.")
+    finally:
+        stop_event.set()
+        worker.join(timeout=1.0)
+        with _tts_state_lock:
+            if _active_stop_event is stop_event:
+                _active_stop_event = None
+                is_speaking = False
 
 # --- WAKE WORD LISTENER ---
 def listen_for_wake_word():
@@ -83,9 +189,13 @@ def listen_for_wake_word():
     print("CALIBRATION COMPLETE.")
     print("WAITING FOR: 'Hey SYSTEM'...")
     print("------------------------------------------------")
+    print("[Audio Debug] Wake-word listener active")
 
     while True:
         try:
+            while is_speaking:
+                time.sleep(0.05)
+
             with mic as source:
                 try:
                     print("Waiting for wake word...", end="\r")
@@ -121,6 +231,9 @@ def listen_for_wake_word():
 
 # --- COMMAND LISTENER ---
 def listen_for_command(recognizer, mic):
+    while is_speaking:
+        time.sleep(0.05)
+
     print(">> LISTENING FOR COMMAND (Continuous Mode)...")
     
     try:
